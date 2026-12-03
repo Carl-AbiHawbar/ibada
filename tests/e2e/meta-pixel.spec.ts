@@ -61,3 +61,10 @@ test('the Arabic site has the pixel too, and no-JavaScript browsers get the imag
   const noscript = await page.locator('noscript').allTextContents();
   expect(noscript.some((t) => t.includes(`tr?id=${PIXEL}&`) && t.includes('ev=PageView'))).toBe(true);
 });
+
+test('pages carry the Meta domain-verification tag for ibadashop.com', async ({ page }) => {
+  for (const path of ['/en', '/ar']) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="facebook-domain-verification"]')).toHaveAttribute('content', '3l8bb2zmi9v6x02q5wwuvqti2c1snu');
+  }
+});

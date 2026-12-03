@@ -47,6 +47,8 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
     applicationName: 'IBADA',
     openGraph: { siteName: 'IBADA', type: 'website', locale: locale === 'ar' ? 'ar_LB' : 'en_US' },
     formatDetection: { telephone: false },
+    // Meta Business domain verification for ibadashop.com (IBADA business portfolio).
+    other: { 'facebook-domain-verification': '3l8bb2zmi9v6x02q5wwuvqti2c1snu' },
   };
 }
 
