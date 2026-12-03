@@ -21,6 +21,7 @@ export function ConfirmDialog({
   onConfirm,
   danger = false,
   busy = false,
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,6 +31,8 @@ export function ConfirmDialog({
   onConfirm: () => void;
   danger?: boolean;
   busy?: boolean;
+  /** Extra fields shown above the buttons, e.g. a reason. */
+  children?: ReactNode;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -38,6 +41,7 @@ export function ConfirmDialog({
           <AlertDialogTitle className="text-lg font-bold text-[#303030]">{title}</AlertDialogTitle>
           <AlertDialogDescription className="text-sm text-[#616161]">{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter className="gap-2">
           <AdminButton variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
             Keep it

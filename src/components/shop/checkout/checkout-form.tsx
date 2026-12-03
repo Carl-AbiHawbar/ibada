@@ -8,6 +8,7 @@ import {
   applyDiscountAction,
   placeOrderAction,
   quoteCartAction,
+  trackCheckoutAction,
   type CartQuoteResult,
   type DiscountPreview,
 } from '@/app/[locale]/(shop)/actions';
@@ -79,13 +80,15 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
       if (!checkoutTracked.current && q.lines.length > 0) {
         checkoutTracked.current = true;
         const params = orderParams(q.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })), q.totalCents);
-        metaTrack('InitiateCheckout', params, `checkout-${crypto.randomUUID()}`);
+        const eventId = `checkout-${crypto.randomUUID()}`;
+        metaTrack('InitiateCheckout', params, eventId);
+        void trackCheckoutAction({ eventId, locale, lines: q.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })) });
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [isClient, lines, replace, te, freeDelivery.version]);
+  }, [isClient, lines, replace, te, freeDelivery.version, locale]);
 
   const set = (key: keyof FormState) => (value: string) => {
     setForm((f) => ({ ...f, [key]: value, ...(key === 'governorate' ? { district: '' } : {}) }));

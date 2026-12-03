@@ -17,6 +17,9 @@ const LABELS: Record<OrderStatus, string> = {
   returned: 'Mark returned',
 };
 
+/** Why an order was cancelled; recorded in the timeline (the caller marks orders refused or fake). */
+const CANCEL_REASONS = ['Refused by the customer', 'Fake order', 'Other'] as const;
+
 const ERRORS: Record<string, string> = {
   conflict: 'This order was just changed by someone else. The page has been refreshed.',
   invalid_transition: "That status change isn't allowed.",
@@ -27,11 +30,13 @@ export function StatusActions({ orderId, status, number }: { orderId: string; st
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirm, setConfirm] = useState<OrderStatus | null>(null);
+  const [reason, setReason] = useState<(typeof CANCEL_REASONS)[number]>(CANCEL_REASONS[0]);
   const options = nextStatuses(status);
 
   const apply = (to: OrderStatus) =>
     start(async () => {
-      const r = await changeStatusAction({ orderId, to });
+      const note = to === 'cancelled' ? `Reason: ${reason}` : undefined;
+      const r = await changeStatusAction({ orderId, to, note });
       setConfirm(null);
       if (!r.ok) toast.error(ERRORS[r.error] ?? 'Could not update the order.');
       router.refresh();
@@ -68,7 +73,19 @@ export function StatusActions({ orderId, status, number }: { orderId: string; st
         danger
         busy={pending}
         onConfirm={() => confirm && apply(confirm)}
-      />
+      >
+        {confirm === 'cancelled' && (
+          <fieldset className="space-y-1.5">
+            <legend className="mb-1 text-[13px] font-semibold text-[#303030]">Reason</legend>
+            {CANCEL_REASONS.map((r) => (
+              <label key={r} className="flex items-center gap-2 text-[13px] text-[#303030]">
+                <input type="radio" name="cancel-reason" className="size-4 accent-[#303030]" checked={reason === r} onChange={() => setReason(r)} />
+                {r}
+              </label>
+            ))}
+          </fieldset>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

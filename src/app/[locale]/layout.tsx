@@ -12,6 +12,7 @@ import { ShopFooter } from '@/components/shop/footer';
 import { FreeDeliveryProvider } from '@/components/shop/free-delivery/free-delivery-provider';
 import { ShopHeader } from '@/components/shop/header';
 import { MetaPixel, MetaPixelNoscript } from '@/components/shop/meta-pixel';
+import { UtmCapture } from '@/components/shop/utm-capture';
 import { getEnv, metaPixelId } from '@/env';
 import { dirOf, routing } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
@@ -66,6 +67,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   return (
     <html lang={locale} dir={dirOf(locale)} className={cn(jakarta.variable, plexArabic.variable, 'antialiased')}>
       <body className={cn('flex min-h-dvh flex-col bg-white text-ink', locale === 'ar' && 'font-arabic')}>
+        <UtmCapture />
         {pixelId && (
           <>
             <MetaPixel pixelId={pixelId} />

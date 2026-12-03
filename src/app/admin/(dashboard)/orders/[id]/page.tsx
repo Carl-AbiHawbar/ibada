@@ -181,6 +181,34 @@ export default async function OrderDetailPage({ params }: PageProps<'/admin/orde
             </div>
           </AdminCard>
 
+          <AdminCard title="Ad source">
+            {order.utmSource || order.utmCampaign || order.metaFbc ? (
+              <dl data-testid="ad-source" className="space-y-1 text-[13px]">
+                {(order.utmSource || order.utmMedium) && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[#616161]">Source</dt>
+                    <dd className="text-end">{[order.utmSource, order.utmMedium].filter(Boolean).join(' / ')}</dd>
+                  </div>
+                )}
+                {order.utmCampaign && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[#616161]">Campaign</dt>
+                    <dd className="text-end">{order.utmCampaign}</dd>
+                  </div>
+                )}
+                {order.utmContent && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[#616161]">Ad</dt>
+                    <dd className="text-end">{order.utmContent}</dd>
+                  </div>
+                )}
+                {order.metaFbc && <p className="text-[#0c5132]">Came from a Meta ad click</p>}
+              </dl>
+            ) : (
+              <p className="text-[13px] text-[#616161]">No ad link: direct visit or unknown</p>
+            )}
+          </AdminCard>
+
           <AdminCard
             title="Delivery address"
             actions={<CopyButton text={`${order.name}\n${formatLebanesePhone(order.phone)}\n${address}${order.landmark ? `\nLandmark: ${order.landmark}` : ''}`} />}

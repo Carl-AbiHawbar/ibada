@@ -232,3 +232,36 @@ it('a shopper who claimed free delivery pays no delivery fee', async () => {
   await placeOrder(t.db, valid(), orderContext({ freeDelivery: true }));
   expect((await t.db.select().from(orders))[0]).toMatchObject({ deliveryCents: 0, totalCents: 3599 });
 });
+
+it('stores the ad attribution with the order for later Meta events and reporting', async () => {
+  const r = await placeOrder(
+    t.db,
+    valid(),
+    orderContext({
+      attribution: {
+        fbp: 'fb.1.1700000000000.123',
+        fbc: 'fb.1.1700000000000.click',
+        userAgent: 'Mozilla/5.0 (iPhone)',
+        utm: { source: 'meta', medium: 'paid_social', campaign: 'Launch', content: 'Video A' },
+      },
+    }),
+  );
+  if (!r.ok) throw new Error(r.error);
+  const [o] = await t.db.select().from(orders).where(eq(orders.id, r.orderId));
+  expect(o).toMatchObject({
+    metaFbp: 'fb.1.1700000000000.123',
+    metaFbc: 'fb.1.1700000000000.click',
+    userAgent: 'Mozilla/5.0 (iPhone)',
+    utmSource: 'meta',
+    utmMedium: 'paid_social',
+    utmCampaign: 'Launch',
+    utmContent: 'Video A',
+  });
+});
+
+it('an order without attribution stores none', async () => {
+  const r = await placeOrder(t.db, valid(), orderContext());
+  if (!r.ok) throw new Error(r.error);
+  const [o] = await t.db.select().from(orders).where(eq(orders.id, r.orderId));
+  expect(o).toMatchObject({ metaFbp: null, metaFbc: null, userAgent: null, utmSource: null, utmCampaign: null });
+});

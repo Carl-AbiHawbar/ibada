@@ -28,6 +28,10 @@ const envSchema = z
       .string()
       .regex(/^([0-9]{5,20}|off)$/, 'META_PIXEL_ID must be the dataset number or off')
       .default('1173194785171233'),
+    // Conversions API access token (secret, from Events Manager); without it no server events are sent.
+    META_CAPI_TOKEN: z.string().min(20, 'META_CAPI_TOKEN looks too short').optional(),
+    // Events Manager → Test events code, only while testing server events.
+    META_TEST_EVENT_CODE: optional,
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== 'production') return;

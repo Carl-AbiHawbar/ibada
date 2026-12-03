@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { ORDER_STATUSES, STATUS_LABELS } from '@/lib/order-status';
@@ -10,6 +11,7 @@ import { orders } from '@/server/db/schema';
 import { requireAdmin } from '@/server/next/admin-session';
 import { invalidate, TAGS } from '@/server/next/cache';
 import { requestIp } from '@/server/next/request';
+import { loadEventOrders, outcomeEvent, sendToMeta } from '@/server/meta/events';
 import { addOrderNote, bulkChangeStatus, changeOrderStatus } from '@/server/orders/manage';
 
 const changeSchema = z.object({ orderId: z.uuid(), to: z.enum(ORDER_STATUSES), note: z.string().max(1000).optional() });
@@ -31,6 +33,7 @@ export async function changeStatusAction(input: unknown): Promise<{ ok: true } |
     summary: `#${before?.number} ${STATUS_LABELS[before!.status]} → ${STATUS_LABELS[parsed.data.to]}`,
     ip: await requestIp(),
   });
+  sendOutcomes([parsed.data.orderId], parsed.data.to);
   revalidatePath('/admin/orders', 'layout');
   return { ok: true };
 }
@@ -57,6 +60,7 @@ export async function bulkStatusAction(input: unknown): Promise<{ updated: numbe
       ip: await requestIp(),
     });
   }
+  if (r.updated > 0) sendOutcomes(parsed.data.orderIds, parsed.data.to);
   revalidatePath('/admin/orders', 'layout');
   return { updated: r.updated, skipped: r.skipped };
 }
@@ -70,4 +74,15 @@ export async function addNoteAction(input: unknown): Promise<{ ok: boolean }> {
   await addOrderNote(getDb(), { ...parsed.data, userId: user.id });
   revalidatePath(`/admin/orders/${parsed.data.orderId}`);
   return { ok: true };
+}
+
+/** Meta Conversions API: ConfirmedOrder / Delivered for orders that reached that status, after the response. */
+function sendOutcomes(orderIds: string[], to: string) {
+  if (to !== 'confirmed' && to !== 'delivered') return;
+  after(async () => {
+    const db = getDb();
+    const now = new Date();
+    const reached = (await loadEventOrders(db, orderIds)).filter((o) => o.status === to);
+    if (reached.length > 0) await sendToMeta(reached.map((o) => outcomeEvent(o, to, now)));
+  });
 }

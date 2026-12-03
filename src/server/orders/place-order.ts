@@ -38,6 +38,15 @@ export type PlaceOrderContext = {
   notify: (n: NewOrderNotice) => Promise<void>;
   /** The shopper claimed the free-delivery offer. */
   freeDelivery?: boolean;
+  /** Meta browser ids, user agent and landing UTMs, stored with the order. */
+  attribution?: OrderAttribution;
+};
+
+export type OrderAttribution = {
+  fbp?: string | null;
+  fbc?: string | null;
+  userAgent?: string | null;
+  utm?: { source?: string | null; medium?: string | null; campaign?: string | null; content?: string | null };
 };
 
 export type PlaceOrderError =
@@ -174,6 +183,13 @@ export async function placeOrder(db: Db, input: unknown, ctx: PlaceOrderContext)
           ...totals,
           discountCode: discount?.ok ? discount.code : null,
           ipHash,
+          metaFbp: ctx.attribution?.fbp ?? null,
+          metaFbc: ctx.attribution?.fbc ?? null,
+          userAgent: ctx.attribution?.userAgent ?? null,
+          utmSource: ctx.attribution?.utm?.source ?? null,
+          utmMedium: ctx.attribution?.utm?.medium ?? null,
+          utmCampaign: ctx.attribution?.utm?.campaign ?? null,
+          utmContent: ctx.attribution?.utm?.content ?? null,
           createdAt: ctx.now,
         })
         .onConflictDoNothing({ target: orders.idempotencyKey })

@@ -64,8 +64,12 @@ test.describe.serial('orders', () => {
     await page.getByTestId('order-row').first().getByRole('link').first().click();
     await page.getByRole('button', { name: 'Cancel order' }).click();
     await expect(page.getByRole('alertdialog')).toContainText('put back in stock');
+    // The caller records why: refused, fake or other.
+    await expect(page.getByRole('alertdialog').getByLabel('Refused by the customer')).toBeChecked();
+    await page.getByRole('alertdialog').getByLabel('Fake order').check();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel order' }).click();
     await expect(page.getByTestId('order-status')).toHaveText('Cancelled');
+    await expect(page.getByTestId('timeline')).toContainText('Fake order');
   });
 
   test('delivery slip shows the cash to collect', async ({ page }) => {

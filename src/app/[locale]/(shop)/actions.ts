@@ -12,7 +12,9 @@ import { saveDeliverySignup } from '@/server/delivery-signups';
 import { invalidate, TAGS } from '@/server/next/cache';
 import { hasFreeDelivery, setFreeDeliveryCookie } from '@/server/next/free-delivery-cookie';
 import { setOrderCookie } from '@/server/next/order-cookie';
-import { requestIp, requestSessionId } from '@/server/next/request';
+import { getEnv, metaPixelId } from '@/env';
+import { checkoutEvent, loadEventOrders, purchaseEvent, sendToMeta } from '@/server/meta/events';
+import { requestAttribution, requestIp, requestSessionId } from '@/server/next/request';
 import { trackOrder, type TrackView } from '@/server/orders/manage';
 import { placeOrder, type PlaceOrderResult } from '@/server/orders/place-order';
 import { newOrderPayload, notifyAdmins } from '@/server/push';
@@ -84,12 +86,19 @@ export type PlaceOrderFailure = Extract<PlaceOrderResult, { ok: false }>;
 /** Place the order; on success sets the confirmation cookie and redirects to the thank-you page. */
 export async function placeOrderAction(input: unknown): Promise<PlaceOrderFailure> {
   const db = getDb();
-  const [ip, sessionId, freeDelivery] = await Promise.all([requestIp(), requestSessionId(), hasFreeDelivery()]);
+  const [ip, sessionId, freeDelivery, attribution] = await Promise.all([
+    requestIp(),
+    requestSessionId(),
+    hasFreeDelivery(),
+    requestAttribution(),
+  ]);
+  const now = new Date();
   const result = await placeOrder(db, input, {
     ip,
     sessionId,
     freeDelivery,
-    now: new Date(),
+    attribution,
+    now,
     verifyTurnstile,
     // Push to admin phones after the customer's response is sent.
     notify: async (notice) => {
@@ -101,6 +110,12 @@ export async function placeOrderAction(input: unknown): Promise<PlaceOrderFailur
   if (!result.ok) return result;
 
   if (result.stockCrossedZero) invalidate(TAGS.catalog);
+  // Meta Conversions API Purchase (same event ID as the thank-you page), after the response is sent.
+  const placedId = result.orderId;
+  after(async () => {
+    const [o] = await loadEventOrders(db, [placedId]);
+    if (o) await sendToMeta([purchaseEvent(o, { ip, siteUrl: getEnv().SITE_URL, now })]);
+  });
   await setOrderCookie(result.orderId);
   const locale = (input as { locale?: unknown } | null)?.locale === 'ar' ? 'ar' : 'en';
   redirect(`/${locale}/order/${result.orderNumber}`);
@@ -144,4 +159,37 @@ export async function claimFreeDeliveryAction(input: {
   if (!saved.ok) return { ok: false, error: 'invalid', fieldErrors: saved.fieldErrors };
   await setFreeDeliveryCookie(saved.id);
   return { ok: true };
+}
+
+const checkoutTrackSchema = z.object({
+  eventId: z.string().regex(/^checkout-[0-9a-f-]{36}$/),
+  locale: z.enum(['en', 'ar']),
+  lines: z.array(cartLineSchema).min(1).max(MAX_CART_LINES),
+});
+
+/** Server copy of the pixel's InitiateCheckout (same event ID); priced on the server, rate-limited per visitor. */
+export async function trackCheckoutAction(input: unknown): Promise<void> {
+  const env = getEnv();
+  if (!env.META_CAPI_TOKEN || !metaPixelId(env)) return;
+  const parsed = checkoutTrackSchema.safeParse(input);
+  if (!parsed.success) return;
+  const db = getDb();
+  const [ip, attribution] = await Promise.all([requestIp(), requestAttribution()]);
+  if (!(await hitLimit(db, `capi:checkout:${hashIp(ip)}`, 20, 3600)).allowed) return;
+  const quote = await quoteCartAction(parsed.data.lines);
+  if (quote.lines.length === 0) return;
+  const now = new Date();
+  after(() =>
+    sendToMeta([
+      checkoutEvent({
+        eventId: parsed.data.eventId,
+        lines: quote.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })),
+        totalCents: quote.totalCents,
+        sourceUrl: `${env.SITE_URL}/${parsed.data.locale}/checkout`,
+        ip,
+        attribution,
+        now,
+      }),
+    ]).then(() => undefined),
+  );
 }
