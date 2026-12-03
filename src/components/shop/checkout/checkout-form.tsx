@@ -8,7 +8,7 @@ import {
   applyDiscountAction,
   placeOrderAction,
   quoteCartAction,
-  trackCheckoutAction,
+  trackBrowserEventAction,
   type CartQuoteResult,
   type DiscountPreview,
 } from '@/app/[locale]/(shop)/actions';
@@ -82,7 +82,13 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
         const params = orderParams(q.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })), q.totalCents);
         const eventId = `checkout-${crypto.randomUUID()}`;
         metaTrack('InitiateCheckout', params, eventId);
-        void trackCheckoutAction({ eventId, locale, lines: q.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })) });
+        void trackBrowserEventAction({
+          name: 'InitiateCheckout',
+          eventId,
+          locale,
+          path: window.location.pathname,
+          lines: q.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })),
+        });
       }
     });
     return () => {

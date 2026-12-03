@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from 'vitest';
-import { checkoutEvent, outcomeEvent, purchaseEvent, type EventOrder } from '@/server/meta/events';
+import { browserEvent, outcomeEvent, purchaseEvent, type EventOrder } from '@/server/meta/events';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const now = new Date('2026-12-03T18:00:00Z');
@@ -42,11 +42,33 @@ test('Purchase matches the browser event ID and carries the full customer match'
   expect(e.user_data.fbc).toBeUndefined();
 });
 
+test('ViewContent and AddToCart server copies reuse the browser event IDs and carry the page and browser', () => {
+  const base = {
+    lines: [{ bundleId: 'b-1', quantity: 1 }],
+    valueCents: 1999,
+    sourceUrl: 'https://ibadashop.com/ar',
+    ip: '185.1.2.3',
+    attribution: { fbp: 'fb.1.1764000000000.1', fbc: null, userAgent: 'UA' },
+    now,
+  };
+  expect(browserEvent({ name: 'ViewContent', eventId: 'view-abc', ...base })).toMatchObject({
+    event_name: 'ViewContent',
+    event_id: 'view-abc',
+    event_time: seconds,
+    action_source: 'website',
+    event_source_url: 'https://ibadashop.com/ar',
+    custom_data: { currency: 'USD', value: 19.99, content_ids: ['b-1'], content_type: 'product' },
+    user_data: { client_user_agent: 'UA', client_ip_address: '185.1.2.3' },
+  });
+  expect(browserEvent({ name: 'AddToCart', eventId: 'cart-abc', ...base })).toMatchObject({ event_name: 'AddToCart', event_id: 'cart-abc' });
+});
+
 test('InitiateCheckout reuses the browser event ID; no phone is known yet', () => {
-  const e = checkoutEvent({
+  const e = browserEvent({
+    name: 'InitiateCheckout',
     eventId: 'checkout-abc',
     lines: [{ bundleId: 'b-2', quantity: 2 }],
-    totalCents: 7598,
+    valueCents: 7598,
     sourceUrl: 'https://ibadashop.com/en/checkout',
     ip: '185.1.2.3',
     attribution: { fbp: 'fb.1.1764000000000.1', fbc: null, userAgent: 'UA' },

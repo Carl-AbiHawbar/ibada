@@ -22,10 +22,13 @@ test('the pixel starts with the dataset and counts page views, the product view 
   const [view] = await named(page, 'ViewContent');
   expect(view?.[2]).toMatchObject({ content_type: 'product', value: 19.99, currency: 'USD', content_name: 'Single Room Protection' });
   expect(view?.[2].content_ids).toHaveLength(1);
+  // Event IDs shared with the Conversions API copies.
+  expect(view?.[3]).toEqual({ eventID: expect.stringMatching(/^view-[0-9a-f-]{36}$/) });
 
   await page.getByRole('button', { name: 'ADD TO CART' }).first().click();
   await expect.poll(() => named(page, 'AddToCart')).toHaveLength(1);
   expect((await named(page, 'AddToCart'))[0]?.[2]).toMatchObject({ value: 19.99, num_items: 1, currency: 'USD' });
+  expect((await named(page, 'AddToCart'))[0]?.[3]).toEqual({ eventID: expect.stringMatching(/^cart-[0-9a-f-]{36}$/) });
 
   // A page change without a reload is a page view too.
   await page.keyboard.press('Escape');

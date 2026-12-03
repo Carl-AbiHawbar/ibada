@@ -13,7 +13,7 @@ import { invalidate, TAGS } from '@/server/next/cache';
 import { hasFreeDelivery, setFreeDeliveryCookie } from '@/server/next/free-delivery-cookie';
 import { setOrderCookie } from '@/server/next/order-cookie';
 import { getEnv, metaPixelId } from '@/env';
-import { checkoutEvent, loadEventOrders, purchaseEvent, sendToMeta } from '@/server/meta/events';
+import { browserEvent, loadEventOrders, purchaseEvent, sendToMeta } from '@/server/meta/events';
 import { requestAttribution, requestIp, requestSessionId } from '@/server/next/request';
 import { trackOrder, type TrackView } from '@/server/orders/manage';
 import { placeOrder, type PlaceOrderResult } from '@/server/orders/place-order';
@@ -161,31 +161,40 @@ export async function claimFreeDeliveryAction(input: {
   return { ok: true };
 }
 
-const checkoutTrackSchema = z.object({
-  eventId: z.string().regex(/^checkout-[0-9a-f-]{36}$/),
-  locale: z.enum(['en', 'ar']),
-  lines: z.array(cartLineSchema).min(1).max(MAX_CART_LINES),
-});
+const browserEventSchema = z
+  .object({
+    name: z.enum(['ViewContent', 'AddToCart', 'InitiateCheckout']),
+    eventId: z.string().regex(/^(view|cart|checkout)-[0-9a-f-]{36}$/),
+    locale: z.enum(['en', 'ar']),
+    path: z.string().max(200).regex(/^\/[^/]/),
+    lines: z.array(cartLineSchema).min(1).max(MAX_CART_LINES),
+  })
+  .refine((e) => e.eventId.startsWith({ ViewContent: 'view-', AddToCart: 'cart-', InitiateCheckout: 'checkout-' }[e.name]));
 
-/** Server copy of the pixel's InitiateCheckout (same event ID); priced on the server, rate-limited per visitor. */
-export async function trackCheckoutAction(input: unknown): Promise<void> {
+/**
+ * Conversions API copy of a pixel event (same event ID, so Meta counts it once). Values are priced on the
+ * server: the goods for ViewContent/AddToCart, the order total for InitiateCheckout. Rate-limited per visitor.
+ */
+export async function trackBrowserEventAction(input: unknown): Promise<void> {
   const env = getEnv();
   if (!env.META_CAPI_TOKEN || !metaPixelId(env)) return;
-  const parsed = checkoutTrackSchema.safeParse(input);
+  const parsed = browserEventSchema.safeParse(input);
   if (!parsed.success) return;
+  const e = parsed.data;
   const db = getDb();
   const [ip, attribution] = await Promise.all([requestIp(), requestAttribution()]);
-  if (!(await hitLimit(db, `capi:checkout:${hashIp(ip)}`, 20, 3600)).allowed) return;
-  const quote = await quoteCartAction(parsed.data.lines);
+  if (!(await hitLimit(db, `capi:browser:${hashIp(ip)}`, 120, 3600)).allowed) return;
+  const quote = await quoteCartAction(e.lines);
   if (quote.lines.length === 0) return;
   const now = new Date();
   after(() =>
     sendToMeta([
-      checkoutEvent({
-        eventId: parsed.data.eventId,
+      browserEvent({
+        name: e.name,
+        eventId: e.eventId,
         lines: quote.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })),
-        totalCents: quote.totalCents,
-        sourceUrl: `${env.SITE_URL}/${parsed.data.locale}/checkout`,
+        valueCents: e.name === 'InitiateCheckout' ? quote.totalCents : quote.subtotalCents,
+        sourceUrl: `${env.SITE_URL}${e.path}`,
         ip,
         attribution,
         now,

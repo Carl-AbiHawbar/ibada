@@ -46,24 +46,27 @@ export function purchaseEvent(o: EventOrder, a: { ip: string | null; siteUrl: st
   };
 }
 
-/** Server copy of the checkout page's InitiateCheckout (no phone yet: the form is still empty). */
-export function checkoutEvent(a: {
+export type BrowserEventName = 'ViewContent' | 'AddToCart' | 'InitiateCheckout';
+
+/** Server copy of a pixel event fired before the customer gives details (no phone or name yet). */
+export function browserEvent(a: {
+  name: BrowserEventName;
   eventId: string;
   lines: { bundleId: string | null; quantity: number }[];
-  totalCents: number;
+  valueCents: number;
   sourceUrl: string;
   ip: string | null;
   attribution: OrderAttribution;
   now: Date;
 }): CapiEvent {
   return {
-    event_name: 'InitiateCheckout',
+    event_name: a.name,
     event_time: unix(a.now),
     event_id: a.eventId,
     action_source: 'website',
     event_source_url: a.sourceUrl,
     user_data: capiUserData({ fbp: a.attribution.fbp, fbc: a.attribution.fbc, ip: a.ip, userAgent: a.attribution.userAgent }),
-    custom_data: orderCustomData(a.lines, a.totalCents),
+    custom_data: orderCustomData(a.lines, a.valueCents),
   };
 }
 

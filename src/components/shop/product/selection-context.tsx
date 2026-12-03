@@ -1,6 +1,8 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLocale } from 'next-intl';
+import { trackBrowserEventAction } from '@/app/[locale]/(shop)/actions';
 import { MAX_LINE_QUANTITY } from '@/lib/cart-schema';
 import { addToCartParams, metaTrack, viewContentParams } from '@/lib/meta-pixel';
 import { track } from '@/lib/track';
@@ -21,8 +23,14 @@ type SelectionCtx = {
 
 const Ctx = createContext<SelectionCtx | null>(null);
 
+/** Server copy of a pixel event, with the same event ID so Meta counts it once. */
+function sendServerCopy(name: 'ViewContent' | 'AddToCart', eventId: string, locale: 'en' | 'ar', bundleId: string, quantity: number) {
+  void trackBrowserEventAction({ name, eventId, locale, path: window.location.pathname, lines: [{ bundleId, quantity }] }).catch(() => {});
+}
+
 export function ProductSelectionProvider({ product, children }: { product: ProductView; children: ReactNode }) {
   const { addToCart: addLine } = useCart();
+  const locale = useLocale() as 'en' | 'ar';
   const initial = product.bundles.find((b) => b.isDefault) ?? product.bundles[0]!;
   const [bundleId, setBundleId] = useState(initial.id);
   const [quantity, setQty] = useState(1);
@@ -30,7 +38,9 @@ export function ProductSelectionProvider({ product, children }: { product: Produ
 
   useEffect(() => {
     track('view_product');
-    metaTrack('ViewContent', viewContentParams({ id: initial.id, name: initial.name.en, priceCents: initial.priceCents }));
+    const eventId = `view-${crypto.randomUUID()}`;
+    metaTrack('ViewContent', viewContentParams({ id: initial.id, name: initial.name.en, priceCents: initial.priceCents }), eventId);
+    sendServerCopy('ViewContent', eventId, locale, initial.id, 1);
     // The pack shown when the page opens; later pack changes are not new product views.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -39,8 +49,10 @@ export function ProductSelectionProvider({ product, children }: { product: Produ
   const setQuantity = useCallback((n: number) => setQty(Math.min(Math.max(1, Math.round(n) || 1), MAX_LINE_QUANTITY)), []);
   const addToCart = useCallback(() => {
     addLine(bundle.id, quantity);
-    metaTrack('AddToCart', addToCartParams({ id: bundle.id, name: bundle.name.en, priceCents: bundle.priceCents }, quantity));
-  }, [addLine, bundle, quantity]);
+    const eventId = `cart-${crypto.randomUUID()}`;
+    metaTrack('AddToCart', addToCartParams({ id: bundle.id, name: bundle.name.en, priceCents: bundle.priceCents }, quantity), eventId);
+    sendServerCopy('AddToCart', eventId, locale, bundle.id, quantity);
+  }, [addLine, bundle, quantity, locale]);
 
   const value = useMemo(
     () => ({ product, bundle, select: setBundleId, quantity, setQuantity, addToCart, registerMainButton, mainButton }),
