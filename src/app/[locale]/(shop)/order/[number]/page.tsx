@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { Check, PhoneCall } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ClearCart } from '@/components/shop/checkout/clear-cart';
+import { PurchasePixel } from '@/components/shop/checkout/purchase-pixel';
 import { Link } from '@/i18n/navigation';
 import { formatUsd } from '@/lib/money';
 import { getDb } from '@/server/db/client';
@@ -33,6 +34,7 @@ export default async function OrderConfirmationPage({ params }: PageProps<'/[loc
   return (
     <section className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
       <ClearCart />
+      <PurchasePixel number={order.number} totalCents={order.totalCents} packs={order.packs} />
       <div className="flex flex-col items-center text-center">
         <span className="flex size-20 items-center justify-center rounded-full bg-blue/10">
           <span className="flex size-14 items-center justify-center rounded-full bg-blue text-white shadow-lg">

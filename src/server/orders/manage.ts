@@ -186,8 +186,15 @@ export async function trackOrder(db: Db, a: { number: number; phone: string }): 
 export async function getOrderForConfirmation(
   db: Db,
   orderId: string,
-): Promise<(TrackView & { id: string; name: string; district: string }) | null> {
+): Promise<
+  (TrackView & { id: string; name: string; district: string; packs: { bundleId: string | null; quantity: number }[] }) | null
+> {
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!order) return null;
-  return { ...(await buildTrackView(db, order)), id: order.id, name: order.name, district: order.district };
+  const [view, packs] = await Promise.all([
+    buildTrackView(db, order),
+    // For the Meta Purchase event (content_ids); only the browser that placed the order sees this page.
+    db.select({ bundleId: orderItems.bundleId, quantity: orderItems.quantity }).from(orderItems).where(eq(orderItems.orderId, order.id)),
+  ]);
+  return { ...view, id: order.id, name: order.name, district: order.district, packs };
 }

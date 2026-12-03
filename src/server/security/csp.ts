@@ -1,4 +1,7 @@
 const TURNSTILE = 'https://challenges.cloudflare.com';
+// Meta Pixel: its script, and the beacons it sends (image or sendBeacon).
+const META_SCRIPT = 'https://connect.facebook.net';
+const META_BEACON = 'https://www.facebook.com';
 
 /**
  * Content-Security-Policy for a response.
@@ -9,10 +12,10 @@ const TURNSTILE = 'https://challenges.cloudflare.com';
  */
 export function buildCsp(a: { nonce?: string; dev: boolean; supabaseHost?: string | null; upgradeInsecure?: boolean }): string {
   const script = a.nonce
-    ? [`'self'`, `'nonce-${a.nonce}'`, `'strict-dynamic'`, TURNSTILE]
-    : [`'self'`, `'unsafe-inline'`, TURNSTILE];
+    ? [`'self'`, `'nonce-${a.nonce}'`, `'strict-dynamic'`, TURNSTILE, META_SCRIPT]
+    : [`'self'`, `'unsafe-inline'`, TURNSTILE, META_SCRIPT];
   if (a.dev) script.push(`'unsafe-eval'`);
-  const images = [`'self'`, 'data:', 'blob:', ...(a.supabaseHost ? [`https://${a.supabaseHost}`] : [])];
+  const images = [`'self'`, 'data:', 'blob:', META_BEACON, ...(a.supabaseHost ? [`https://${a.supabaseHost}`] : [])];
 
   const directives = [
     `default-src 'self'`,
@@ -20,7 +23,7 @@ export function buildCsp(a: { nonce?: string; dev: boolean; supabaseHost?: strin
     `style-src 'self' 'unsafe-inline'`,
     `img-src ${images.join(' ')}`,
     `font-src 'self'`,
-    `connect-src 'self' ${TURNSTILE}${a.dev ? ' ws:' : ''}`,
+    `connect-src 'self' ${TURNSTILE} ${META_BEACON}${a.dev ? ' ws:' : ''}`,
     `frame-src ${TURNSTILE}`,
     `worker-src 'self'`,
     `manifest-src 'self'`,

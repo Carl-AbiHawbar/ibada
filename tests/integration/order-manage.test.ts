@@ -144,3 +144,8 @@ it('confirmation view', async () => {
   });
   expect(await getOrderForConfirmation(t.db, crypto.randomUUID())).toBeNull();
 });
+
+it('confirmation view lists each pack for the Meta Purchase event', async () => {
+  const { orderId } = await placeTestOrder(t.db, s.bundleIds.double);
+  expect((await getOrderForConfirmation(t.db, orderId))?.packs).toEqual([{ bundleId: s.bundleIds.double, quantity: 1 }]);
+});

@@ -17,6 +17,7 @@ import { useFreeDelivery } from '@/components/shop/free-delivery/free-delivery-p
 import { Turnstile, type TurnstileHandle } from '@/components/shop/turnstile';
 import { Link } from '@/i18n/navigation';
 import { GOVERNORATES } from '@/lib/lebanon';
+import { metaTrack, orderParams } from '@/lib/meta-pixel';
 import { formatUsd } from '@/lib/money';
 import { track } from '@/lib/track';
 import { cn } from '@/lib/utils';
@@ -58,6 +59,7 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
   const [submitting, startSubmit] = useTransition();
   const [applying, startApply] = useTransition();
   const turnstile = useRef<TurnstileHandle>(null);
+  const checkoutTracked = useRef(false);
 
   useEffect(() => track('begin_checkout'), []);
 
@@ -73,6 +75,12 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
       }
       setQuote(q);
       setDiscount(null);
+      // Meta InitiateCheckout once per visit, as soon as the cart is priced. The event ID is kept for the server copy.
+      if (!checkoutTracked.current && q.lines.length > 0) {
+        checkoutTracked.current = true;
+        const params = orderParams(q.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })), q.totalCents);
+        metaTrack('InitiateCheckout', params, `checkout-${crypto.randomUUID()}`);
+      }
     });
     return () => {
       cancelled = true;

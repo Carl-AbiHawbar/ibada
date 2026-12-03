@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { databaseUrlFrom, parseEnv, requireAuthSecret } from '@/env';
+import { databaseUrlFrom, metaPixelId, parseEnv, requireAuthSecret } from '@/env';
 
 const base = {
   DATABASE_URL: 'postgres://x',
@@ -92,4 +92,11 @@ describe('parseEnv', () => {
       /DATABASE_URL/,
     );
   });
+});
+
+test('the Meta Pixel defaults to the IBADA dataset, can be switched off, and only takes digits', () => {
+  expect(metaPixelId(parseEnv(base))).toBe('1173194785171233');
+  expect(metaPixelId(parseEnv({ ...base, META_PIXEL_ID: '12345' }))).toBe('12345');
+  expect(metaPixelId(parseEnv({ ...base, META_PIXEL_ID: 'off' }))).toBeNull();
+  expect(() => parseEnv({ ...base, META_PIXEL_ID: "1');alert(1);//" })).toThrow(/META_PIXEL_ID/);
 });

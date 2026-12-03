@@ -23,6 +23,11 @@ const envSchema = z
     TURNSTILE_SITE_KEY: z.string().min(1).default(TURNSTILE_TEST_SITE_KEY),
     TURNSTILE_SECRET_KEY: z.string().min(1).default(TURNSTILE_TEST_SECRET_KEY),
     RATE_LIMIT_MULTIPLIER: z.coerce.number().int().min(1).max(1000).default(1),
+    // Meta Pixel (dataset) ID: digits only, since it is written into the page; 'off' turns the pixel off.
+    META_PIXEL_ID: z
+      .string()
+      .regex(/^([0-9]{5,20}|off)$/, 'META_PIXEL_ID must be the dataset number or off')
+      .default('1173194785171233'),
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== 'production') return;
@@ -62,6 +67,11 @@ export function databaseUrlFrom(raw: Record<string, string | undefined>): string
   url.searchParams.delete('supa');
   if (sessionPooler) url.port = '5432';
   return url.toString();
+}
+
+/** The Meta Pixel ID, or null when the pixel is switched off. */
+export function metaPixelId(env: Env): string | null {
+  return env.META_PIXEL_ID === 'off' ? null : env.META_PIXEL_ID;
 }
 
 /** The auth/signing secret; admin sign-in, checkout rate limits and signed cookies refuse to run without it. */

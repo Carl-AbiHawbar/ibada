@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { MAX_LINE_QUANTITY } from '@/lib/cart-schema';
+import { addToCartParams, metaTrack, viewContentParams } from '@/lib/meta-pixel';
 import { track } from '@/lib/track';
 import type { BundleView, ProductView } from '@/server/catalog';
 import { useCart } from '../cart/cart-provider';
@@ -29,11 +30,17 @@ export function ProductSelectionProvider({ product, children }: { product: Produ
 
   useEffect(() => {
     track('view_product');
+    metaTrack('ViewContent', viewContentParams({ id: initial.id, name: initial.name.en, priceCents: initial.priceCents }));
+    // The pack shown when the page opens; later pack changes are not new product views.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const bundle = product.bundles.find((b) => b.id === bundleId) ?? initial;
   const setQuantity = useCallback((n: number) => setQty(Math.min(Math.max(1, Math.round(n) || 1), MAX_LINE_QUANTITY)), []);
-  const addToCart = useCallback(() => addLine(bundle.id, quantity), [addLine, bundle.id, quantity]);
+  const addToCart = useCallback(() => {
+    addLine(bundle.id, quantity);
+    metaTrack('AddToCart', addToCartParams({ id: bundle.id, name: bundle.name.en, priceCents: bundle.priceCents }, quantity));
+  }, [addLine, bundle, quantity]);
 
   const value = useMemo(
     () => ({ product, bundle, select: setBundleId, quantity, setQuantity, addToCart, registerMainButton, mainButton }),

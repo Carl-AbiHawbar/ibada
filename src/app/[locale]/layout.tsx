@@ -11,7 +11,8 @@ import { CartProvider } from '@/components/shop/cart/cart-provider';
 import { ShopFooter } from '@/components/shop/footer';
 import { FreeDeliveryProvider } from '@/components/shop/free-delivery/free-delivery-provider';
 import { ShopHeader } from '@/components/shop/header';
-import { getEnv } from '@/env';
+import { MetaPixel, MetaPixelNoscript } from '@/components/shop/meta-pixel';
+import { getEnv, metaPixelId } from '@/env';
 import { dirOf, routing } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { getSettingsCached } from '@/server/next/storefront-data';
@@ -58,10 +59,17 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     getSettingsCached(),
     draftMode(),
   ]);
+  const pixelId = metaPixelId(getEnv());
 
   return (
     <html lang={locale} dir={dirOf(locale)} className={cn(jakarta.variable, plexArabic.variable, 'antialiased')}>
       <body className={cn('flex min-h-dvh flex-col bg-white text-ink', locale === 'ar' && 'font-arabic')}>
+        {pixelId && (
+          <>
+            <MetaPixel pixelId={pixelId} />
+            <MetaPixelNoscript pixelId={pixelId} />
+          </>
+        )}
         <NextIntlClientProvider>
           <CartProvider>
             <FreeDeliveryProvider feeCents={settings.deliveryFeeCents} siteKey={getEnv().TURNSTILE_SITE_KEY}>

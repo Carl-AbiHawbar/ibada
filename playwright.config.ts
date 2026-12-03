@@ -12,6 +12,8 @@ export default defineConfig({
     baseURL: 'http://localhost:3100',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Tests never reach Meta: pixel specs stub its script with page.route, everything else fails fast offline.
+    launchOptions: { args: ['--host-resolver-rules=MAP connect.facebook.net 127.0.0.1, MAP www.facebook.com 127.0.0.1'] },
   },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/ },
