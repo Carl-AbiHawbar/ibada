@@ -11,7 +11,7 @@ test('static storefront policy', () => {
   expect(s).toContain("base-uri 'self'");
   expect(s).toContain("form-action 'self'");
   expect(directive(s, 'img-src')).toContain('https://p.supabase.co');
-  expect(directive(s, 'frame-src')).toBe('frame-src https://challenges.cloudflare.com');
+  expect(directive(s, 'frame-src')).toBe('frame-src https://challenges.cloudflare.com https://www.facebook.com');
   expect(s).toContain('upgrade-insecure-requests');
   expect(s).not.toContain("'unsafe-eval'");
 });
@@ -32,6 +32,9 @@ test('the Meta Pixel may load its script and send its beacons, nothing wider', (
   for (const csp of [buildCsp({ dev: false }), buildCsp({ nonce: 'abc', dev: false })]) {
     expect(directive(csp, 'img-src')).toContain('https://www.facebook.com');
     expect(directive(csp, 'connect-src')).toContain('https://www.facebook.com');
+    // Large events (advanced matching) are posted through a hidden frame to www.facebook.com/tr/.
+    expect(directive(csp, 'frame-src')).toBe('frame-src https://challenges.cloudflare.com https://www.facebook.com');
+    expect(directive(csp, 'form-action')).toBe("form-action 'self' https://www.facebook.com");
     expect(csp).not.toContain('*.facebook');
   }
 });

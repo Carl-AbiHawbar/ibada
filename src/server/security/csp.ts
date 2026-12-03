@@ -1,5 +1,5 @@
 const TURNSTILE = 'https://challenges.cloudflare.com';
-// Meta Pixel: its script, and the beacons it sends (image or sendBeacon).
+// Meta Pixel: its script, and its beacons (image, sendBeacon, or a form posted through a hidden frame).
 const META_SCRIPT = 'https://connect.facebook.net';
 const META_BEACON = 'https://www.facebook.com';
 
@@ -24,12 +24,12 @@ export function buildCsp(a: { nonce?: string; dev: boolean; supabaseHost?: strin
     `img-src ${images.join(' ')}`,
     `font-src 'self'`,
     `connect-src 'self' ${TURNSTILE} ${META_BEACON}${a.dev ? ' ws:' : ''}`,
-    `frame-src ${TURNSTILE}`,
+    `frame-src ${TURNSTILE} ${META_BEACON}`,
     `worker-src 'self'`,
     `manifest-src 'self'`,
     `object-src 'none'`,
     `base-uri 'self'`,
-    `form-action 'self'`,
+    `form-action 'self' ${META_BEACON}`,
     `frame-ancestors 'none'`,
   ];
   if (a.upgradeInsecure) directives.push('upgrade-insecure-requests');
