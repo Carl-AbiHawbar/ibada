@@ -71,3 +71,17 @@ test('pages carry the Meta domain-verification tag for ibadashop.com', async ({ 
     await expect(page.locator('meta[name="facebook-domain-verification"]')).toHaveAttribute('content', '3l8bb2zmi9v6x02q5wwuvqti2c1snu');
   }
 });
+
+test('the catalog feed lists every pack under the ID the pixel sends', async ({ page, request }) => {
+  const res = await request.get('/meta/catalog.csv', { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toContain('text/csv');
+  const csv = await res.text();
+  expect(csv.split('\n')[0]).toBe('"id","title","description","availability","condition","price","sale_price","link","image_link","brand"');
+  expect(csv).toContain('"19.99 USD"');
+
+  await page.goto('/en');
+  await expect.poll(() => named(page, 'ViewContent')).toHaveLength(1);
+  const [id] = (await named(page, 'ViewContent'))[0]![2].content_ids;
+  expect(csv).toContain(`"${id}","IBADA ONE - Single Room Protection"`);
+});
