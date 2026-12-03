@@ -69,9 +69,14 @@ describe('sending', () => {
   };
 
   test('posts the events to the dataset with the token in the body, plus the test code when set', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ events_received: 1 }), { status: 200 }));
     const r = await sendCapiEvents([event], { pixelId: '123', token: 'TOKEN', testEventCode: 'TEST42', fetch: fetchMock });
     expect(r).toEqual({ ok: true, received: 1 });
+    // One log line per accepted batch (names and count only) so deliveries can be checked in the host logs.
+    expect(info).toHaveBeenCalledWith('Meta CAPI accepted', 'Purchase', 1);
+    expect(JSON.stringify(info.mock.calls)).not.toContain('TOKEN');
+    info.mockRestore();
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://graph.facebook.com/v23.0/123/events');
     expect(url).not.toContain('TOKEN');

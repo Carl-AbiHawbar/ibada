@@ -94,7 +94,9 @@ export async function sendCapiEvents(
       console.error('Meta CAPI rejected events', events.map((e) => e.event_name).join(','), error);
       return { ok: false, error };
     }
-    return { ok: true, received: body.events_received ?? events.length };
+    const received = body.events_received ?? events.length;
+    console.info('Meta CAPI accepted', events.map((e) => e.event_name).join(','), received);
+    return { ok: true, received };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     console.error('Meta CAPI request failed', events.map((e) => e.event_name).join(','), error);
