@@ -46,44 +46,6 @@ export function ChangePasswordCard() {
   );
 }
 
-export function BackupCodesCard() {
-  const [password, setPassword] = useState('');
-  const [codes, setCodes] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    const { data, error } = await authClient.twoFactor.generateBackupCodes({ password });
-    setBusy(false);
-    if (error || !data) return toast.error('Password is not correct.');
-    setCodes(data.backupCodes);
-    setPassword('');
-  };
-
-  return (
-    <AdminCard title="Backup codes">
-      <p className="mb-4 text-sm text-[#616161]">Lost your phone? Each backup code signs you in once. Making new codes cancels the old ones.</p>
-      {codes ? (
-        <ul className="grid max-w-md grid-cols-2 gap-2 rounded-xl bg-[#f1f1f1] p-3 font-mono text-sm text-[#303030]">
-          {codes.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
-      ) : (
-        <form onSubmit={submit} className="flex max-w-md flex-wrap items-end gap-3">
-          <AdminField id="bc-password" label="Password" className="min-w-52 flex-1">
-            <AdminInput id="bc-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          </AdminField>
-          <AdminButton type="submit" variant="secondary" disabled={busy}>
-            New backup codes
-          </AdminButton>
-        </form>
-      )}
-    </AdminCard>
-  );
-}
-
 type SessionRow = { id: string; token: string; userAgent?: string | null; createdAt: Date | string; ipAddress?: string | null };
 
 export function SessionsCard() {

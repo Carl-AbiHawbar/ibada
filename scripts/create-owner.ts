@@ -53,7 +53,7 @@ async function main() {
   try {
     await createOwnerIfNone(createAuth(db), db, { email: values.email, name: values.name, password });
     const site = process.env.SITE_URL ?? 'your site';
-    console.log(`Owner created. Sign in at ${site}/admin and set up your authenticator app.`);
+    console.log(`Owner created. Sign in at ${site}/admin with this email and password.`);
   } finally {
     await close();
   }

@@ -16,14 +16,13 @@ export function LoginForm({ notice }: { notice?: string }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { data, error: err } = await authClient.signIn.email({ email, password });
+    const { error: err } = await authClient.signIn.email({ email, password });
     if (err) {
       setBusy(false);
       setError(err.status === 429 ? 'Too many attempts. Try again in 15 minutes.' : 'Wrong email or password.');
       return;
     }
-    // Accounts with 2FA are sent to /admin/two-factor by the client plugin.
-    if (!(data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) router.replace('/admin');
+    router.replace('/admin');
   };
 
   return (

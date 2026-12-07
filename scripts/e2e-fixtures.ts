@@ -16,7 +16,7 @@ export async function e2eFixtures(url: string): Promise<void> {
     await db.insert(discounts).values({ code: 'WELCOME10', type: 'percent', value: 10 }).onConflictDoNothing();
     // Shoppers in most specs pay no delivery (so no free-delivery popup); the fee specs set it themselves.
     await db.update(settings).set({ deliveryFeeCents: 0 });
-    // Owner without 2FA yet: the admin.setup E2E test enrolls the authenticator.
+    // The owner the admin specs sign in as (admin.setup saves the session).
     await createOwnerIfNone(createAuth(db), db, { email: E2E.ownerEmail, name: E2E.ownerName, password: E2E.ownerPassword });
   } finally {
     await close();

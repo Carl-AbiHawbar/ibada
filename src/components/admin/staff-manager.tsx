@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, ShieldOff, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   inviteAction,
@@ -16,7 +16,7 @@ import { CopyButton } from '@/components/admin/copy-button';
 import { AdminButton, AdminCard, AdminField, AdminInput, AdminSelect } from '@/components/admin/ui';
 import { cn } from '@/lib/utils';
 
-type StaffRow = { id: string; name: string; email: string; role: 'owner' | 'staff'; active: boolean; twoFactorEnabled: boolean };
+type StaffRow = { id: string; name: string; email: string; role: 'owner' | 'staff'; active: boolean };
 type Invite = { id: string; email: string; role: 'owner' | 'staff'; expiresAt: string };
 
 export function StaffManager({ me, staff, invites }: { me: string; staff: StaffRow[]; invites: Invite[] }) {
@@ -104,10 +104,6 @@ export function StaffManager({ me, staff, invites }: { me: string; staff: StaffR
                 </p>
                 <p className="text-sm text-[#616161]">{s.email}</p>
               </div>
-              <span className={cn('inline-flex items-center gap-1 text-xs font-semibold', s.twoFactorEnabled ? 'text-green-700' : 'text-amber-700')}>
-                {s.twoFactorEnabled ? <ShieldCheck className="size-4" /> : <ShieldOff className="size-4" />}
-                {s.twoFactorEnabled ? '2-step on' : '2-step pending'}
-              </span>
               <AdminSelect
                 aria-label={`Role of ${s.name}`}
                 className="h-9 w-28 text-sm"

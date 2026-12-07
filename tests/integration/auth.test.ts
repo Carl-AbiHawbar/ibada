@@ -32,6 +32,15 @@ describe('accounts', () => {
     ).rejects.toThrow();
   });
 
+  it('accounts that had the 2-step code turned on now sign in with the password alone', async () => {
+    const { id } = await createStaffUser(auth, { email: 'owner@x.test', name: 'Owner', password: 'right-password-123', role: 'owner' });
+    await t.db.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, id));
+    const res = (await signIn('owner@x.test', 'right-password-123')) as { twoFactorRedirect?: boolean; token?: string; user?: { id: string } };
+    expect(res.twoFactorRedirect).toBeUndefined();
+    expect(res.user?.id).toBe(id);
+    expect(res.token).toBeTruthy();
+  });
+
   it('rejects short passwords and duplicate emails', async () => {
     await expect(createStaffUser(auth, { email: 'a@x.test', name: 'A', password: 'short', role: 'staff' })).rejects.toThrow(
       'weak_password',

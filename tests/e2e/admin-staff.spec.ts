@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { OWNER_STATE, freshCode, signInWithPassword } from './helpers';
+import { OWNER_STATE, signInWithPassword } from './helpers';
 
 test.use({ storageState: OWNER_STATE });
 
@@ -24,12 +24,6 @@ test('owner invites staff who can work on orders but not settings', async ({ pag
   await expect(staff).toHaveURL(/\/admin\/login\?invited=1$/);
 
   await signInWithPassword(staff, email, password);
-  await expect(staff).toHaveURL(/\/admin\/setup-2fa$/);
-  await staff.getByLabel('Password').fill(password);
-  await staff.getByRole('button', { name: 'Continue' }).click();
-  const secret = (await staff.getByTestId('totp-secret').textContent())!.trim();
-  await staff.getByLabel(/Enter the 6-digit code/).fill(await freshCode(secret));
-  await staff.getByRole('button', { name: 'I saved them' }).click();
   await expect(staff).toHaveURL(/\/admin$/);
 
   await expect(staff.getByRole('link', { name: 'Settings' })).toHaveCount(0);

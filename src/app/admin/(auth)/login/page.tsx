@@ -8,7 +8,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/admin/logi
   const invited = (await searchParams).invited === '1';
   return (
     <AuthCard title="Sign in" subtitle="Manage orders, products and your shop.">
-      <LoginForm notice={invited ? 'Your account is ready. Sign in to set up two-step sign-in.' : undefined} />
+      <LoginForm notice={invited ? 'Your account is ready. Sign in with your new password.' : undefined} />
     </AuthCard>
   );
 }

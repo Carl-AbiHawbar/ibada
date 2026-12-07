@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { OWNER, enterCode, freshCode, ownerSecret, signInWithPassword } from './helpers';
+import { OWNER, signInWithPassword } from './helpers';
 
 test('admin pages need a session', async ({ page }) => {
   await page.goto('/admin/orders');
@@ -21,18 +21,8 @@ test('wrong password is refused', async ({ page }) => {
   await expect(page.getByText('Wrong email or password')).toBeVisible();
 });
 
-test('owner signs in with password then authenticator code', async ({ page }) => {
-  const secret = ownerSecret();
-  test.skip(!secret, 'setup project enrolls the authenticator first');
+test('owner signs in with just email and password, no code step', async ({ page }) => {
   await signInWithPassword(page, OWNER.email, OWNER.password);
-  await enterCode(page, await freshCode(secret!));
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole('heading', { name: /^Hi, / })).toBeVisible();
-});
-
-test('a wrong authenticator code is refused', async ({ page }) => {
-  await signInWithPassword(page, OWNER.email, OWNER.password);
-  await enterCode(page, '000000');
-  await expect(page.getByText('That code is not correct.')).toBeVisible();
-  await expect(page).toHaveURL(/\/admin\/two-factor$/);
 });

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { BackupCodesCard, ChangePasswordCard, SessionsCard } from '@/components/admin/account-security';
+import { ChangePasswordCard, SessionsCard } from '@/components/admin/account-security';
 import { PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/server/next/admin-session';
 
@@ -12,7 +12,6 @@ export default async function AccountPage() {
       <PageHeader title="Account" description={`${user.name} · ${user.email}`} />
       <div className="space-y-5">
         <ChangePasswordCard />
-        <BackupCodesCard />
         <SessionsCard />
       </div>
     </>

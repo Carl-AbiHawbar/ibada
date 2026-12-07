@@ -7,7 +7,7 @@ import { buildCsp } from './server/security/csp';
 const intl = createMiddleware(routing);
 
 // Admin pages reachable without a session.
-const PUBLIC_ADMIN = [/^\/admin\/login\/?$/, /^\/admin\/two-factor\/?$/, /^\/admin\/invite\/[^/]+\/?$/];
+const PUBLIC_ADMIN = [/^\/admin\/login\/?$/, /^\/admin\/invite\/[^/]+\/?$/];
 // Dynamic pages that get a strict per-request nonce CSP.
 const NONCE_ROUTES = [/^\/admin(\/|$)/, /^\/(en|ar)\/(checkout|track|order)(\/|$)/];
 

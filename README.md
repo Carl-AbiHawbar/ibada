@@ -2,7 +2,7 @@
 
 Online shop for the IBADA ONE ultrasonic pest repeller, for customers in Lebanon: English and Arabic, prices in USD, cash on delivery, guest checkout. It includes an admin dashboard for orders, products, stock, customers, discounts, reviews, staff and sales. The admin installs on a phone as an app and sends a notification for every new order.
 
-Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Drizzle ORM on Postgres, Better Auth (password + mandatory authenticator-app 2FA), next-intl, Web Push and Cloudflare Turnstile.
+Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Drizzle ORM on Postgres, Better Auth (email + password), next-intl, Web Push and Cloudflare Turnstile.
 
 - **Design and decisions:** [docs/superpowers/specs/2026-09-27-ibada-shop-design.md](docs/superpowers/specs/2026-09-27-ibada-shop-design.md)
 - **Going live:** [docs/DEPLOY.md](docs/DEPLOY.md)
@@ -54,7 +54,7 @@ npm run dev
 ```
 
 - Shop: http://localhost:3000/en and http://localhost:3000/ar
-- Admin: http://localhost:3000/admin. The first sign-in asks you to set up an authenticator app.
+- Admin: http://localhost:3000/admin. Sign in with the owner email and password.
 
 Push notifications need VAPID keys in `.env.local` (`npm run push:keys`) and a browser that allows notifications on `localhost`.
 

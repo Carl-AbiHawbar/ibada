@@ -11,7 +11,6 @@ export async function listStaff(db: Db) {
       email: user.email,
       role: user.role,
       active: user.active,
-      twoFactorEnabled: user.twoFactorEnabled,
       createdAt: user.createdAt,
     })
     .from(user)

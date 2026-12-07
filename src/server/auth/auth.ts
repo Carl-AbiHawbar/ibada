@@ -2,21 +2,20 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
-import { twoFactor } from 'better-auth/plugins';
 import { getEnv, requireAuthSecret } from '@/env';
 import { getClientIp, hashIp } from '../crypto';
 import { getDb, type Db } from '../db/client';
-import { account, session, twoFactor as twoFactorTable, user, verification } from '../db/schema';
+import { account, session, user, verification } from '../db/schema';
 import { hitLimit, peekLimit } from '../rate-limit';
 
 const LOGIN_WINDOW_SECONDS = 15 * 60;
 const MAX_FAILS_PER_ACCOUNT = 5;
 const MAX_FAILS_PER_IP = 20;
-const GUARDED = new Set(['/sign-in/email', '/two-factor/verify-totp', '/two-factor/verify-backup-code']);
+const GUARDED = new Set(['/sign-in/email']);
 
 type Ctx = { path?: string; headers?: Headers; body?: unknown };
 
-/** Failure counters for a login-type request: per IP always, per account for password sign-in. */
+/** Failure counters for a sign-in: per IP and per account. */
 function limitKeys(ctx: Ctx): [key: string, limit: number][] {
   const keys: [string, number][] = [[`login:ip:${hashIp(getClientIp(ctx.headers ?? new Headers()))}`, MAX_FAILS_PER_IP]];
   const email = (ctx.body as { email?: unknown } | undefined)?.email;
@@ -26,7 +25,7 @@ function limitKeys(ctx: Ctx): [key: string, limit: number][] {
   return keys;
 }
 
-/** Better Auth for the admin: email+password, mandatory TOTP (enforced by authorize()), no sign-up. */
+/** Better Auth for the admin: email and password only (IBADA chose no second step), no sign-up. */
 export function createAuth(db: Db) {
   const env = getEnv();
   return betterAuth({
@@ -37,7 +36,7 @@ export function createAuth(db: Db) {
     trustedOrigins: [env.SITE_URL],
     database: drizzleAdapter(db, {
       provider: 'pg',
-      schema: { user, session, account, verification, twoFactor: twoFactorTable },
+      schema: { user, session, account, verification },
     }),
     emailAndPassword: {
       enabled: true,
@@ -72,11 +71,6 @@ export function createAuth(db: Db) {
       }),
     },
     plugins: [
-      twoFactor({
-        issuer: 'IBADA Admin',
-        backupCodeOptions: { amount: 10 },
-        accountLockout: { enabled: true, maxFailedAttempts: 5, durationSeconds: LOGIN_WINDOW_SECONDS },
-      }),
       nextCookies(), // must stay last
     ],
   });

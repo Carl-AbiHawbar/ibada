@@ -45,7 +45,7 @@ test('every public admin page runs its scripts under the strict CSP', async ({ p
   page.on('console', (m) => {
     if (/Content Security Policy|Content-Security-Policy/i.test(m.text())) violations.push(`${page.url()}: ${m.text()}`);
   });
-  for (const path of ['/admin/login', '/admin/two-factor']) {
+  for (const path of ['/admin/login']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
   }

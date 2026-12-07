@@ -64,7 +64,7 @@ It prints a `publicKey` and a `privateKey`. Generate them once and keep them. If
 node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
 ```
 
-Keep it stable: changing it signs everyone out, breaks existing authenticator setups and ends every customer's free-delivery claim.
+Keep it stable: changing it signs everyone out and ends every customer's free-delivery claim.
 
 ## 4. Environment variables
 
@@ -115,13 +115,13 @@ If an owner already exists, these variables are ignored. Everyone else joins by 
 
 ## 6. Set up the admin
 
-1. Open `https://ibadashop.com/admin` and sign in. The first time, you are sent to set up two-step verification. Scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…).
-2. **Save the 10 backup codes** somewhere safe, away from your phone. Each one works once if you lose the phone.
+1. Open `https://ibadashop.com/admin` and sign in with the owner email and password. There is no code step (IBADA chose password only), so use a long password that is not used anywhere else.
+2. Change the password any time under **Account → Change password**; that also signs out every other device.
 3. **Inventory:** set the real number of units in stock. The seed starts at 100 units, which is a placeholder.
 4. **Products:** check prices, bundle prices, "was" prices, photos and descriptions in both languages. The single device is the pack selected when the page opens.
 5. **Settings:** store details, announcement bar, delivery fee and delivery time text, social links. Delivery costs **$4** to start with. Customers who fill in the free-delivery form (first name, phone and the pests they have) get free delivery, and their details appear under **Subscribers**. Set the fee to `$0` to make delivery free for everyone; the free-delivery button then disappears.
 6. **Reviews:** add only real customer reviews. The rating badge on the product page (for example 4.8/5.0) and the product's search-engine rating are calculated from them, and are hidden while there are none. To show someone how the page will look with reviews, use **Preview how reviews will look** on the Reviews page (**Copy link** to send it): it shows sample reviews, labelled "Sample", to whoever opens the link for 7 days, and never to other visitors.
-7. **Staff:** invite anyone else who handles orders. Each invite link works once, and every person sets up their own two-step verification.
+7. **Staff:** invite anyone else who handles orders. Each invite link works once, and every person picks their own password.
 
 ### Review the policy pages
 
@@ -153,7 +153,7 @@ If no test notification arrives, check that notifications for the IBADA app (and
 - [ ] `https://ibadashop.com/en` and `https://ibadashop.com/ar` load, and the Arabic site reads right-to-left.
 - [ ] Prices, bundles, photos and stock are correct.
 - [ ] Policy pages reviewed in both languages.
-- [ ] Owner signed in with two-step verification; backup codes saved; `OWNER_PASSWORD` deleted from Vercel.
+- [ ] Owner signed in; `OWNER_PASSWORD` deleted from Vercel.
 - [ ] Admin installed on your phone; **Send test notification** arrives.
 - [ ] **Place a real test order** from a phone on mobile data, as a customer would:
   - [ ] The order confirmation page shows the order number.
@@ -170,4 +170,4 @@ If no test notification arrives, check that notifications for the IBADA app (and
 - **A deploy fails with "integration resources failed to provision":** the Supabase project is paused or unhealthy. See "Why Supabase Pro" above.
 - **Backups:** on Supabase Pro, daily backups are automatic (Database → Backups).
 - **Errors:** Vercel → project → **Logs**.
-- **Lost phone:** sign in with one of your backup codes, then create a fresh set under **Account → Backup codes**. The admin has no screen yet for moving the authenticator itself to a new phone, so use an authenticator app that backs up to your account (Google Authenticator with sync, Microsoft Authenticator, 1Password). If an owner is locked out completely, a developer can reset two-step verification directly in the database.
+- **Forgot the password / too many tries:** after 5 wrong passwords an account waits 15 minutes. If a password is forgotten, a developer can set a new one directly in the database.

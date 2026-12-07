@@ -1,5 +1,5 @@
-// Tables used by Better Auth (core + twoFactor plugin). Model keys must stay
-// `user`, `session`, `account`, `verification`, `twoFactor` for the adapter.
+// Tables used by Better Auth. Model keys must stay `user`, `session`, `account`, `verification` for the
+// adapter. `two_factor` and `user.two_factor_enabled` are left from the old 2-step sign-in; nothing reads them now.
 import { boolean, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 export const staffRole = pgEnum('staff_role', ['owner', 'staff']);
