@@ -225,6 +225,21 @@
     "landmark": "Nearby landmark (optional)",
     "landmarkHint": "Helps the courier find you",
     "notes": "Delivery notes (optional)",
+    "pestsTitle": "Which pests do you want gone?",
+    "pestsHint": "Tick at least one. Not sure? Choose “General protection”.",
+    "pestOptions": {
+      "cockroaches": "Cockroaches",
+      "mosquitoes": "Mosquitoes",
+      "ants": "Ants",
+      "rodents": "Mice / rats",
+      "flies": "Flies",
+      "bedBugs": "Bed bugs",
+      "spiders": "Spiders",
+      "flyingInsects": "Flying insects",
+      "crawlingBugs": "Crawling bugs",
+      "general": "General protection"
+    },
+    "optIn": "Send me offers on WhatsApp (optional)",
     "summary": "Order summary",
     "showSummary": "Show order summary",
     "discount": "Discount code",
@@ -274,7 +289,9 @@
       "usage_limit": "This code has reached its usage limit",
       "already_used": "You already used this code",
       "rate_limited": "Too many attempts. Please wait a little."
-    }
+    },
+    "pests_required": "Please tick at least one",
+    "invalid_pests": "Please pick from the list"
   },
   "thankYou": {
     "title": "Thank you, {name}!",
@@ -319,47 +336,6 @@
     "updated": "Last updated {date}"
   },
   "freeDelivery": {
-    "button": "Free delivery",
-    "title": "Get free delivery forever!",
-    "subtitle": "Two quick details and one tap — delivery on your order is on us.",
-    "name": "First name",
-    "phone": "Phone Number",
-    "optIn": "Send me offers on WhatsApp (optional)",
-    "privacy": "We use these details for your order and, only if you tick the box, for offers. No spam — unsubscribe anytime.",
-    "submit": "Claim my free delivery",
-    "submitting": "Sending…",
-    "successTitle": "Free delivery unlocked",
-    "successBody": "It is applied automatically at checkout.",
-    "done": "Continue shopping",
-    "getItFree": "Get it free",
-    "close": "Close",
-    "errors": {
-      "required": "Please fill this in",
-      "too_long": "Too long",
-      "invalid_email": "Enter a valid email address",
-      "invalid_phone": "Enter a Lebanese number, e.g. 03 123 456",
-      "captcha": "Please try again",
-      "rate_limited": "Too many attempts. Please try again later.",
-      "failed": "Something went wrong. Please try again.",
-      "invalid_pests": "Please pick from the list"
-    },
-    "privacyLink": "Privacy policy",
-    "verifying": "One moment…",
-    "namePlaceholder": "What should we call you?",
-    "phonePlaceholder": "71 123 456",
-    "pestsLabel": "Which pests do you usually deal with?",
-    "pestsHint": "Tap all that apply",
-    "pests": {
-      "cockroaches": "Cockroaches",
-      "mosquitoes": "Mosquitoes",
-      "ants": "Ants",
-      "rodents": "Mice / rats",
-      "flies": "Flies",
-      "bedBugs": "Bed bugs",
-      "spiders": "Spiders",
-      "flyingInsects": "Flying insects",
-      "crawlingBugs": "Crawling bugs",
-      "general": "General protection"
-    }
+    "button": "Free delivery"
   }
 }

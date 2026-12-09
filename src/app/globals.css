@@ -192,7 +192,7 @@
   }
 }
 
-/* Free-delivery button: a gentle breathe plus waves like the IBADA device emits. */
+/* Free-delivery badge: a gentle breathe plus waves like the IBADA device emits. */
 .fd-button {
   animation: fd-breathe 2.8s ease-in-out infinite;
 }

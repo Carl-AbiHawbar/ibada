@@ -59,14 +59,15 @@ test('settings defaults', async () => {
   const rows = await t.db.select().from(settings);
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({
-    deliveryFeeCents: 400,
+    deliveryFeeCents: 0,
     freeDeliveryThresholdCents: null,
     announcementEnabled: true,
     trustpilotUrl: null,
     storeName: 'IBADA',
     social: {},
   });
-  expect(rows[0]?.announcementEn).toContain('30-day money-back guarantee');
+  expect(rows[0]?.announcementEn).toBe('Free delivery · Cash on delivery · 30-day money-back guarantee');
+  expect(rows[0]?.announcementAr).toBe('توصيل مجاني · الدفع عند الاستلام · ضمان استرداد المال لمدة 30 يومًا');
   expect(rows[0]?.announcementAr).toContain('30 يومًا');
 });
 
@@ -98,6 +99,30 @@ test('the 30-day migration keeps an owner’s own fee and announcement', async (
   await runMigration('0006_fee_and_30_day_guarantee');
   const [row] = await t.db.select().from(settings);
   expect(row).toMatchObject({ deliveryFeeCents: 500, announcementEn: 'Eid sale', announcementAr: 'تخفيضات العيد' });
+});
+
+test('free delivery for everyone: the live store drops its fee and the "when you sign up" wording', async () => {
+  await seedSettings(t.db);
+  await t.db.update(settings).set({
+    deliveryFeeCents: 400,
+    announcementEn: 'Free delivery when you sign up · Cash on delivery · 30-day money-back guarantee',
+    announcementAr: 'توصيل مجاني عند التسجيل · الدفع عند الاستلام · ضمان استرداد المال لمدة 30 يومًا',
+  });
+  await runMigration('0008_free_delivery_for_everyone');
+  const [row] = await t.db.select().from(settings);
+  expect(row).toMatchObject({
+    deliveryFeeCents: 0,
+    announcementEn: 'Free delivery · Cash on delivery · 30-day money-back guarantee',
+    announcementAr: 'توصيل مجاني · الدفع عند الاستلام · ضمان استرداد المال لمدة 30 يومًا',
+  });
+});
+
+test('the free-delivery migration keeps an owner’s own announcement', async () => {
+  await seedSettings(t.db);
+  await t.db.update(settings).set({ deliveryFeeCents: 500, announcementEn: 'Eid sale', announcementAr: 'تخفيضات العيد' });
+  await runMigration('0008_free_delivery_for_everyone');
+  const [row] = await t.db.select().from(settings);
+  expect(row).toMatchObject({ deliveryFeeCents: 0, announcementEn: 'Eid sale', announcementAr: 'تخفيضات العيد' });
 });
 
 test('order numbers start at 1001', async () => {

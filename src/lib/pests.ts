@@ -1,4 +1,4 @@
-/** Pests shoppers can tick on the free-delivery form (order = display order). */
+/** Pests customers tick at checkout (order = display order). */
 export const PEST_KEYS = [
   'cockroaches',
   'mosquitoes',

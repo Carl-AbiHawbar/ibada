@@ -177,6 +177,9 @@ export const orders = pgTable(
     utmMedium: text('utm_medium'),
     utmCampaign: text('utm_campaign'),
     utmContent: text('utm_content'),
+    /** Checkout answers: pests the customer wants gone (keys from PEST_KEYS) and consent to WhatsApp offers. */
+    pests: text('pests').array().notNull().default(sql`'{}'::text[]`),
+    marketingOptIn: boolean('marketing_opt_in').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

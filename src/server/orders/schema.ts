@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { cartSchema } from '@/lib/cart-schema';
 import { GOVERNORATE_IDS, isValidDistrict } from '@/lib/lebanon';
+import { PEST_KEYS } from '@/lib/pests';
 import { normalizeLebanesePhone } from '@/lib/phone';
 
 /** Checkout payload. Field error messages are i18n keys under `errors.*`. */
@@ -28,6 +29,14 @@ export const placeOrderSchema = z
     landmark: z.string().trim().max(120, 'invalid_landmark').default(''),
     notes: z.string().trim().max(300, 'invalid_notes').default(''),
     discountCode: z.string().trim().max(32, 'invalid_discount').default(''),
+    /** Which pests the customer wants gone: at least one, deduplicated, in display order. */
+    pests: z
+      .array(z.enum(PEST_KEYS, { error: 'invalid_pests' }), { error: 'pests_required' })
+      .max(PEST_KEYS.length * 2, 'invalid_pests')
+      .transform((v) => PEST_KEYS.filter((k) => v.includes(k)))
+      .refine((v) => v.length > 0, 'pests_required'),
+    /** Ticked "send me offers on WhatsApp"; never pre-ticked. */
+    marketingOptIn: z.boolean().default(false),
     turnstileToken: z.string().max(4096),
   })
   .superRefine((v, ctx) => {

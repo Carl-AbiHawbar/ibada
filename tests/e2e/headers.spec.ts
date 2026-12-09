@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { answerPestQuestion } from './helpers';
 
 test('storefront pages carry security headers and a static CSP', async ({ request }) => {
   const h = (await request.get('/en')).headers();
@@ -34,6 +35,7 @@ test('checkout still works under the strict CSP', async ({ page }) => {
   await page.getByLabel('District').selectOption('beirut');
   await page.getByLabel('Town / city').fill('Hamra');
   await page.getByLabel('Address details').fill('Bliss st, Bldg 7, 4th floor');
+  await answerPestQuestion(page);
   await page.getByRole('button', { name: 'PLACE ORDER' }).click();
   await expect(page).toHaveURL(/\/en\/order\/\d+$/, { timeout: 20_000 });
   expect(violations).toEqual([]);

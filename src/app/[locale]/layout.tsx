@@ -9,7 +9,7 @@ import { CartButton } from '@/components/shop/cart/cart-button';
 import { CartDrawer } from '@/components/shop/cart/cart-drawer';
 import { CartProvider } from '@/components/shop/cart/cart-provider';
 import { ShopFooter } from '@/components/shop/footer';
-import { FreeDeliveryProvider } from '@/components/shop/free-delivery/free-delivery-provider';
+import { FreeDeliveryBadge } from '@/components/shop/free-delivery/free-delivery-badge';
 import { ShopHeader } from '@/components/shop/header';
 import { MetaPixel, MetaPixelNoscript } from '@/components/shop/meta-pixel';
 import { UtmCapture } from '@/components/shop/utm-capture';
@@ -76,7 +76,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
         )}
         <NextIntlClientProvider>
           <CartProvider>
-            <FreeDeliveryProvider feeCents={settings.deliveryFeeCents} siteKey={getEnv().TURNSTILE_SITE_KEY}>
             <a
               href="#main"
               className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-navy focus:px-4 focus:py-2 focus:text-white"
@@ -98,7 +97,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
             </main>
             <ShopFooter locale={locale} />
             <CartDrawer />
-            </FreeDeliveryProvider>
+            {settings.deliveryFeeCents === 0 && <FreeDeliveryBadge />}
           </CartProvider>
         </NextIntlClientProvider>
       </body>

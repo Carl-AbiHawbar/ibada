@@ -132,7 +132,7 @@ export default async function AdminHome({ searchParams }: PageProps<'/admin'>) {
         <AdminCard
           flush
           className="mt-4"
-          title={`Free delivery sign-ups (${signupCount})`}
+          title={`Subscribers (${signupCount})`}
           actions={
             <Link href="/admin/subscribers" className="text-[13px] font-medium text-blue hover:underline">
               View all
@@ -152,7 +152,7 @@ export default async function AdminHome({ searchParams }: PageProps<'/admin'>) {
               </li>
             ))}
             {signups.length === 0 && (
-              <li className="px-4 py-6 text-center text-[13px] text-[#616161]">No sign-ups yet. Everyone who fills in the free-delivery form appears here.</li>
+              <li className="px-4 py-6 text-center text-[13px] text-[#616161]">No subscribers yet. Everyone who places an order appears here with the pests they ticked.</li>
             )}
           </ul>
         </AdminCard>

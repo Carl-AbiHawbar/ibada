@@ -7,10 +7,11 @@ export async function seedSettings(db: Db): Promise<void> {
     .insert(settings)
     .values({
       storeName: 'IBADA',
-      announcementEn: 'Free delivery when you sign up · Cash on delivery · 30-day money-back guarantee',
-      announcementAr: 'توصيل مجاني عند التسجيل · الدفع عند الاستلام · ضمان استرداد المال لمدة 30 يومًا',
+      announcementEn: 'Free delivery · Cash on delivery · 30-day money-back guarantee',
+      announcementAr: 'توصيل مجاني · الدفع عند الاستلام · ضمان استرداد المال لمدة 30 يومًا',
       announcementEnabled: true,
-      deliveryFeeCents: 400,
+      // Free delivery for everyone (client request, 2026-12-09); a fee can still be set in Settings.
+      deliveryFeeCents: 0,
       deliveryTimeEn: 'Orders are typically delivered in 2–4 business days',
       deliveryTimeAr: 'يتم توصيل الطلبات عادةً خلال 2–4 أيام عمل',
     })

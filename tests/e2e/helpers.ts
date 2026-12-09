@@ -15,8 +15,19 @@ export function randomPhone(prefix = '71'): string {
   return `${prefix} ${String(Math.floor(100000 + Math.random() * 899999))}`;
 }
 
+/** Tick checkout's pest choices (at least one is required) and, optionally, the WhatsApp offers box. */
+export async function answerPestQuestion(page: Page, pests: string[] = ['General protection'], whatsapp = false) {
+  for (const pest of pests) await page.getByTestId('pest-choices').getByText(pest, { exact: true }).click();
+  if (whatsapp) await page.getByLabel(/offers on WhatsApp/).check();
+}
+
 /** Place a real order for the default pack (Single Room) through the storefront; returns the order number. */
-export async function placeStorefrontOrder(page: Page, name: string, phone: string): Promise<string> {
+export async function placeStorefrontOrder(
+  page: Page,
+  name: string,
+  phone: string,
+  answers: { pests?: string[]; whatsapp?: boolean } = {},
+): Promise<string> {
   await page.goto('/en');
   await page.getByRole('button', { name: 'ADD TO CART' }).first().click();
   await page.getByRole('dialog').getByRole('link', { name: 'Checkout' }).click();
@@ -27,6 +38,7 @@ export async function placeStorefrontOrder(page: Page, name: string, phone: stri
   await page.getByLabel('Town / city').fill('Hamra');
   await page.getByLabel('Address details').fill('Bliss st, Bldg 7, 4th floor');
   await page.getByLabel('Nearby landmark (optional)').fill('Opposite the bakery');
+  await answerPestQuestion(page, answers.pests, answers.whatsapp);
   await page.getByRole('button', { name: 'PLACE ORDER' }).click();
   await expect(page).toHaveURL(/\/en\/order\/\d+$/, { timeout: 20_000 });
   return page.url().split('/').pop()!;

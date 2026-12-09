@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/admin/page-header';
 import { AdminCard, adminButtonClass } from '@/components/admin/ui';
 import { formatBeirut } from '@/lib/dates';
 import { districtName, governorateName, type DistrictId, type GovernorateId } from '@/lib/lebanon';
+import { PEST_LABELS, type PestKey } from '@/lib/pests';
 import { formatUsd } from '@/lib/money';
 import { STATUS_LABELS } from '@/lib/order-status';
 import { formatLebanesePhone } from '@/lib/phone';
@@ -145,6 +146,21 @@ export default async function OrderDetailPage({ params }: PageProps<'/admin/orde
         <div className="space-y-4">
           <AdminCard title="Notes">
             <p className="text-[13px] text-[#616161]">{order.notes ? <span className="text-[#303030]">{order.notes}</span> : 'No notes from the customer'}</p>
+          </AdminCard>
+
+          <AdminCard title="Customer answers">
+            <dl data-testid="order-answers" className="space-y-1 text-[13px]">
+              <div>
+                <dt className="inline text-[#616161]">Pests: </dt>
+                <dd className="inline text-[#303030]">
+                  {order.pests.length > 0 ? order.pests.map((p) => PEST_LABELS[p as PestKey] ?? p).join(', ') : 'Not asked (older order)'}
+                </dd>
+              </div>
+              <div>
+                <dt className="inline text-[#616161]">WhatsApp offers: </dt>
+                <dd className="inline text-[#303030]">{order.marketingOptIn ? 'Yes' : 'No'}</dd>
+              </div>
+            </dl>
           </AdminCard>
 
           <AdminCard title="Customer">

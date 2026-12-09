@@ -6,7 +6,6 @@ import { AlertTriangle, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { quoteCartAction, type CartQuoteResult } from '@/app/[locale]/(shop)/actions';
 import { DeliveryAmount } from '../free-delivery/delivery-amount';
-import { useFreeDelivery } from '../free-delivery/free-delivery-provider';
 import { QuantityStepper } from '@/components/shop/product/purchase-panel';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Link } from '@/i18n/navigation';
@@ -18,7 +17,6 @@ export function CartDrawer() {
   const tc = useTranslations('common');
   const locale = useLocale() as 'en' | 'ar';
   const { open, setOpen, lines, setQuantity, remove, replace } = useCart();
-  const { version: freeDeliveryVersion } = useFreeDelivery();
   const [quote, setQuote] = useState<CartQuoteResult | null>(null);
   const [notice, setNotice] = useState(false);
   const request = useRef(0);
@@ -37,7 +35,7 @@ export function CartDrawer() {
       setQuote(q);
     }, 120);
     return () => clearTimeout(timer);
-  }, [open, lines, replace, freeDeliveryVersion]);
+  }, [open, lines, replace]);
 
   const qty = new Map(lines.map((l) => [l.bundleId, l.quantity]));
   const shown = (quote?.lines ?? []).filter((l) => qty.has(l.bundleId));
@@ -174,12 +172,7 @@ export function CartDrawer() {
                 <div className="flex justify-between">
                   <dt className="text-muted-ink">{t('delivery')}</dt>
                   <dd>
-                    <DeliveryAmount
-                      deliveryCents={quote?.deliveryCents ?? 0}
-                      claimed={!!quote?.freeDelivery}
-                      testId="cart-delivery"
-                      onBeforeOpen={() => setOpen(false)}
-                    />
+                    <DeliveryAmount deliveryCents={quote?.deliveryCents ?? 0} testId="cart-delivery" />
                   </dd>
                 </div>
                 <div className="flex justify-between border-t border-line pt-2 text-base">

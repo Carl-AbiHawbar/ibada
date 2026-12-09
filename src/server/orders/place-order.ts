@@ -5,6 +5,7 @@ import { recordEvent } from '../analytics';
 import { quoteCart } from '../catalog';
 import { hashIp } from '../crypto';
 import { upsertCustomerForOrder } from '../customers';
+import { recordSubscriber } from '../delivery-signups';
 import type { Db } from '../db/client';
 import {
   customers,
@@ -36,8 +37,6 @@ export type PlaceOrderContext = {
   now: Date;
   verifyTurnstile: TurnstileVerifier;
   notify: (n: NewOrderNotice) => Promise<void>;
-  /** The shopper claimed the free-delivery offer. */
-  freeDelivery?: boolean;
   /** Meta browser ids, user agent and landing UTMs, stored with the order. */
   attribution?: OrderAttribution;
 };
@@ -144,7 +143,6 @@ export async function placeOrder(db: Db, input: unknown, ctx: PlaceOrderContext)
         subtotalCents: quote.subtotalCents,
         discountCents: discount?.ok ? discount.amountCents : 0,
         settings: storeSettings,
-        freeDelivery: ctx.freeDelivery,
       });
 
       // Take stock atomically: the WHERE clause refuses to go below zero.
@@ -165,6 +163,16 @@ export async function placeOrder(db: Db, input: unknown, ctx: PlaceOrderContext)
       }
 
       const customer = await upsertCustomerForOrder(tx, { phone: data.phone, name: data.name, now: ctx.now });
+      // The answers the free-delivery form used to collect, for the Subscribers list and export.
+      await recordSubscriber(tx, {
+        name: data.name,
+        phone: data.phone,
+        pests: data.pests,
+        marketingOptIn: data.marketingOptIn,
+        locale: data.locale,
+        ipHash,
+        now: ctx.now,
+      });
 
       const [order] = await tx
         .insert(orders)
@@ -190,6 +198,8 @@ export async function placeOrder(db: Db, input: unknown, ctx: PlaceOrderContext)
           utmMedium: ctx.attribution?.utm?.medium ?? null,
           utmCampaign: ctx.attribution?.utm?.campaign ?? null,
           utmContent: ctx.attribution?.utm?.content ?? null,
+          pests: data.pests,
+          marketingOptIn: data.marketingOptIn,
           createdAt: ctx.now,
         })
         .onConflictDoNothing({ target: orders.idempotencyKey })

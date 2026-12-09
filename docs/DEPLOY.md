@@ -22,7 +22,7 @@ Create them yourself; each asks you to accept its terms.
 | GitHub | Holds the code; Vercel deploys from it | Free |
 | [Vercel](https://vercel.com) | Hosts the website | **Pro**: Vercel's Hobby plan is for non-commercial sites only, and a shop is commercial |
 | [Supabase](https://supabase.com), added through Vercel | Database and product-image storage | **Pro** recommended (see below) |
-| [Cloudflare](https://dash.cloudflare.com) | Turnstile, the invisible bot check on checkout, the free-delivery form and admin sign-in | Free |
+| [Cloudflare](https://dash.cloudflare.com) | Turnstile, the invisible bot check on checkout, order tracking and admin sign-in | Free |
 
 **Why Supabase Pro:** on the Free plan, Supabase pauses a project after about a week with little activity. While it is paused the shop can't take orders, and every deploy fails with "One or more integration resources failed to provision". Free projects also have no daily backups.
 
@@ -64,7 +64,7 @@ It prints a `publicKey` and a `privateKey`. Generate them once and keep them. If
 node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
 ```
 
-Keep it stable: changing it signs everyone out and ends every customer's free-delivery claim.
+Keep it stable: changing it signs everyone out.
 
 ## 4. Environment variables
 
@@ -119,7 +119,7 @@ If an owner already exists, these variables are ignored. Everyone else joins by 
 2. Change the password any time under **Account → Change password**; that also signs out every other device.
 3. **Inventory:** set the real number of units in stock. The seed starts at 100 units, which is a placeholder.
 4. **Products:** check prices, bundle prices, "was" prices, photos and descriptions in both languages. The single device is the pack selected when the page opens.
-5. **Settings:** store details, announcement bar, delivery fee and delivery time text, social links. Delivery costs **$4** to start with. Customers who fill in the free-delivery form (first name, phone and the pests they have) get free delivery, and their details appear under **Subscribers**. Set the fee to `$0` to make delivery free for everyone; the free-delivery button then disappears.
+5. **Settings:** store details, announcement bar, delivery fee and delivery time text, social links. Delivery is **free for everyone** (fee `$0`), and a glowing “Free delivery” badge shows in the corner of the shop. At checkout every customer ticks the pests they want gone and can opt in to WhatsApp offers; their answers show on the order and under **Subscribers**. Setting a fee above `$0` charges it on every order and hides the badge.
 6. **Reviews:** add only real customer reviews. The rating badge on the product page (for example 4.8/5.0) and the product's search-engine rating are calculated from them, and are hidden while there are none. To show someone how the page will look with reviews, use **Preview how reviews will look** on the Reviews page (**Copy link** to send it): it shows sample reviews, labelled "Sample", to whoever opens the link for 7 days, and never to other visitors.
 7. **Staff:** invite anyone else who handles orders. Each invite link works once, and every person picks their own password.
 
@@ -161,7 +161,7 @@ If no test notification arrives, check that notifications for the IBADA app (and
   - [ ] The order appears in **Admin → Orders**.
   - [ ] **Track order** finds it with the order number and phone.
   - [ ] Cancel it in the admin, and check that the stock goes back up.
-- [ ] Claim free delivery with the form on a second test order, check that the delivery line shows FREE and that you appear under **Subscribers**, then cancel that order too.
+- [ ] Check that the test order shows delivery as FREE, that its pest answers appear on the order and that you appear under **Subscribers**.
 - [ ] Optional: add the site to Google Search Console and submit `https://ibadashop.com/sitemap.xml`.
 
 ## Later

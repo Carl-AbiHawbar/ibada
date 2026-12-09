@@ -41,6 +41,8 @@ export function checkoutInput(bundleId: string, over: Record<string, unknown> = 
     addressLine: 'Hamra street, Bldg 5, 2nd floor',
     landmark: 'Near the pharmacy',
     notes: '',
+    pests: ['cockroaches'],
+    marketingOptIn: false,
     turnstileToken: 'tok',
     ...over,
   };

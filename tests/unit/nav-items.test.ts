@@ -35,8 +35,8 @@ test('inventory and reviews sit under products', () => {
   expect(parents).toEqual({ inventory: '/admin/products', reviews: '/admin/products' });
 });
 
-test('free-delivery sign-ups have their own sidebar item', () => {
+test('subscribers (customers’ checkout answers) have their own sidebar item', () => {
   const item = navItemsFor('owner').find((i) => i.area === 'subscribers');
-  expect(item).toMatchObject({ label: 'Free delivery sign-ups', group: 'main', href: '/admin/subscribers' });
+  expect(item).toMatchObject({ label: 'Subscribers', group: 'main', href: '/admin/subscribers' });
   expect(item?.parent).toBeUndefined();
 });

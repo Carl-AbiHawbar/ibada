@@ -6,6 +6,7 @@ import { checkoutInput, orderContext } from '../helpers/orders';
 import {
   bundles,
   customers,
+  deliverySignups,
   discountRedemptions,
   discounts,
   events,
@@ -171,6 +172,28 @@ it('validates fields', async () => {
     fieldErrors: { name: 'invalid_name' },
   });
   expect(await placeOrder(t.db, 'not an object', orderContext())).toMatchObject({ ok: false, error: 'invalid' });
+  // The pest question replaced the free-delivery form: at least one answer is required.
+  expect(await placeOrder(t.db, valid({ pests: [] }), orderContext())).toMatchObject({
+    ok: false,
+    error: 'invalid',
+    fieldErrors: { pests: 'pests_required' },
+  });
+  expect(await placeOrder(t.db, valid({ pests: ['dragons'] }), orderContext())).toMatchObject({
+    fieldErrors: { pests: 'invalid_pests' },
+  });
+  expect(await t.db.select().from(orders)).toHaveLength(0);
+});
+
+it('saves the pest answers and WhatsApp choice on the order and in the subscribers list', async () => {
+  await placeOrder(t.db, valid({ pests: ['ants', 'cockroaches', 'ants'], marketingOptIn: true, locale: 'ar' }), orderContext());
+  expect((await t.db.select().from(orders))[0]).toMatchObject({ pests: ['cockroaches', 'ants'], marketingOptIn: true });
+  expect(await t.db.select().from(deliverySignups)).toMatchObject([
+    { name: 'Ali Haddad', phone: '+9613123456', pests: ['cockroaches', 'ants'], marketingOptIn: true, locale: 'ar' },
+  ]);
+
+  // The same phone again: one subscriber, latest answers win (unticking WhatsApp withdraws consent).
+  await placeOrder(t.db, valid({ pests: ['rodents'], marketingOptIn: false }), orderContext({ ip: '2.2.2.2' }));
+  expect(await t.db.select().from(deliverySignups)).toMatchObject([{ pests: ['rodents'], marketingOptIn: false, locale: 'en' }]);
 });
 
 it('reports a changed cart', async () => {
@@ -225,12 +248,6 @@ it('charges the delivery fee setting', async () => {
   await t.db.update(settings).set({ deliveryFeeCents: 300 });
   await placeOrder(t.db, valid(), orderContext());
   expect((await t.db.select().from(orders))[0]).toMatchObject({ deliveryCents: 300, totalCents: 3899 });
-});
-
-it('a shopper who claimed free delivery pays no delivery fee', async () => {
-  await t.db.update(settings).set({ deliveryFeeCents: 300 });
-  await placeOrder(t.db, valid(), orderContext({ freeDelivery: true }));
-  expect((await t.db.select().from(orders))[0]).toMatchObject({ deliveryCents: 0, totalCents: 3599 });
 });
 
 it('stores the ad attribution with the order for later Meta events and reporting', async () => {

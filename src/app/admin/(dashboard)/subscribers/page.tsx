@@ -10,7 +10,7 @@ import { getDb } from '@/server/db/client';
 import { countDeliverySignups, listDeliverySignups } from '@/server/delivery-signups';
 import { requireAdmin } from '@/server/next/admin-session';
 
-export const metadata: Metadata = { title: 'Free delivery sign-ups' };
+export const metadata: Metadata = { title: 'Subscribers' };
 
 const PAGE_SIZE = 50;
 
@@ -27,8 +27,8 @@ export default async function SubscribersPage({ searchParams }: PageProps<'/admi
   return (
     <>
       <PageHeader
-        title="Free delivery sign-ups"
-        description={`${total} ${total === 1 ? 'person has' : 'people have'} filled in the free-delivery form. Only send WhatsApp offers to those marked “WhatsApp OK”.`}
+        title="Subscribers"
+        description={`${total} ${total === 1 ? 'customer' : 'customers'}, with the pests they ticked at checkout (one row per phone number). Only send WhatsApp offers to those marked “WhatsApp OK”.`}
         actions={
           <a href="/admin/subscribers/export" download className={adminButtonClass('secondary')}>
             <Download aria-hidden /> Export CSV
@@ -66,7 +66,7 @@ export default async function SubscribersPage({ searchParams }: PageProps<'/admi
             )}
           </li>
         ))}
-        {rows.length === 0 && <li className="p-10 text-center text-[#616161]">No sign-ups yet. They appear here as soon as someone fills in the free-delivery form.</li>}
+        {rows.length === 0 && <li className="p-10 text-center text-[#616161]">No subscribers yet. Customers appear here as soon as they place an order.</li>}
       </ul>
       {total > PAGE_SIZE && (
         <nav className="mt-4 flex justify-between text-sm">

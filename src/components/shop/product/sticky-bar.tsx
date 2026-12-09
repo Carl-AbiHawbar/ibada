@@ -29,7 +29,7 @@ export function StickyBar() {
       frame = 0;
       const visible = el.getBoundingClientRect().bottom < 0;
       setShow(visible);
-      // Lets other fixed elements (the free-delivery button) sit above the bar.
+      // Lets other fixed elements (the free-delivery badge) sit above the bar.
       document.body.dataset.stickyAtc = visible ? 'on' : 'off';
     };
     const schedule = () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from 'react';
 import Image from 'next/image';
-import { Banknote, Lock, ShoppingBag, Tag } from 'lucide-react';
+import { Banknote, Check, Lock, ShoppingBag, Tag } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   applyDiscountAction,
@@ -14,11 +14,11 @@ import {
 } from '@/app/[locale]/(shop)/actions';
 import { useCart } from '@/components/shop/cart/cart-provider';
 import { DeliveryAmount } from '@/components/shop/free-delivery/delivery-amount';
-import { useFreeDelivery } from '@/components/shop/free-delivery/free-delivery-provider';
 import { Turnstile, type TurnstileHandle } from '@/components/shop/turnstile';
 import { Link } from '@/i18n/navigation';
 import { GOVERNORATES } from '@/lib/lebanon';
 import { metaTrack, orderParams } from '@/lib/meta-pixel';
+import { PEST_KEYS, type PestKey } from '@/lib/pests';
 import { formatUsd } from '@/lib/money';
 import { track } from '@/lib/track';
 import { cn } from '@/lib/utils';
@@ -46,10 +46,11 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
   const locale = useLocale() as 'en' | 'ar';
   const isClient = useIsClient();
   const { lines, replace } = useCart();
-  const freeDelivery = useFreeDelivery();
 
   const [quote, setQuote] = useState<CartQuoteResult | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [pests, setPests] = useState<PestKey[]>([]);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [discountInput, setDiscountInput] = useState('');
@@ -94,7 +95,7 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
     return () => {
       cancelled = true;
     };
-  }, [isClient, lines, replace, te, freeDelivery.version, locale]);
+  }, [isClient, lines, replace, te, locale]);
 
   const set = (key: keyof FormState) => (value: string) => {
     setForm((f) => ({ ...f, [key]: value, ...(key === 'governorate' ? { district: '' } : {}) }));
@@ -102,6 +103,10 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
   };
   const districts = GOVERNORATES.find((g) => g.id === form.governorate)?.districts ?? [];
   const err = (key: string) => (fieldErrors[key] ? te(fieldErrors[key] as 'invalid_name') : undefined);
+  const togglePest = (key: PestKey) => {
+    setPests((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]));
+    setFieldErrors((e) => ({ ...e, pests: '' }));
+  };
 
   const applyCode = () => {
     setDiscountError(null);
@@ -125,6 +130,8 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
         locale,
         cart: lines,
         ...form,
+        pests,
+        marketingOptIn,
         discountCode: discount?.code ?? '',
         turnstileToken: token,
       });
@@ -286,6 +293,53 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
           </Field>
         </fieldset>
 
+        <fieldset aria-describedby="pests-hint" className="space-y-4 rounded-3xl border border-line bg-white p-5 sm:p-7">
+          <legend className="float-start mb-1 w-full text-lg font-extrabold text-navy">{t('pestsTitle')}</legend>
+          <p id="pests-hint" className="clear-both text-sm text-muted-ink">
+            {t('pestsHint')}
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="pest-choices">
+            {PEST_KEYS.map((key) => {
+              const on = pests.includes(key);
+              return (
+                <label
+                  key={key}
+                  className={cn(
+                    'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-base font-semibold transition has-focus-visible:ring-2 has-focus-visible:ring-blue/40',
+                    on ? 'border-blue bg-ice text-navy' : 'border-line bg-white text-ink hover:border-blue/40',
+                  )}
+                >
+                  <span>{t(`pestOptions.${key}`)}</span>
+                  <input type="checkbox" checked={on} onChange={() => togglePest(key)} className="sr-only" />
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition',
+                      on ? 'border-blue bg-blue text-white' : 'border-slate-300 bg-white',
+                    )}
+                  >
+                    {on && <Check className="size-4" strokeWidth={3} />}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {err('pests') && (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {err('pests')}
+            </p>
+          )}
+          <label className="flex cursor-pointer items-start gap-3 pt-1 text-base text-ink">
+            <input
+              type="checkbox"
+              checked={marketingOptIn}
+              onChange={(e) => setMarketingOptIn(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-blue"
+            />
+            <span>{t('optIn')}</span>
+          </label>
+        </fieldset>
+
         {formError && (
           <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
             {formError}
@@ -373,7 +427,7 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
           <div className="flex justify-between">
             <dt className="text-muted-ink">{t('delivery_fee')}</dt>
             <dd>
-              <DeliveryAmount deliveryCents={totals.deliveryCents} claimed={!!quote?.freeDelivery} testId="summary-delivery" />
+              <DeliveryAmount deliveryCents={totals.deliveryCents} testId="summary-delivery" />
             </dd>
           </div>
           <div className="flex items-baseline justify-between border-t border-line pt-3">

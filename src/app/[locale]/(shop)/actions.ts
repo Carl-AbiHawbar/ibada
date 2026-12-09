@@ -8,9 +8,7 @@ import { quoteCart, suggestUpgrade, type CartQuote, type UpgradeSuggestion } fro
 import { hashIp } from '@/server/crypto';
 import { getDb } from '@/server/db/client';
 import { computeTotals, evaluateDiscount, type DiscountReason } from '@/server/discounts';
-import { saveDeliverySignup } from '@/server/delivery-signups';
 import { invalidate, TAGS } from '@/server/next/cache';
-import { hasFreeDelivery, setFreeDeliveryCookie } from '@/server/next/free-delivery-cookie';
 import { setOrderCookie } from '@/server/next/order-cookie';
 import { getEnv, metaPixelId } from '@/env';
 import { browserEvent, loadEventOrders, purchaseEvent, sendToMeta } from '@/server/meta/events';
@@ -34,7 +32,6 @@ export async function loadMoreReviewsAction(productId: string, offset: number): 
 export type CartQuoteResult = CartQuote & {
   deliveryCents: number;
   totalCents: number;
-  freeDelivery: boolean;
   upgrade: UpgradeSuggestion | null;
 };
 
@@ -44,7 +41,6 @@ const EMPTY: CartQuoteResult = {
   subtotalCents: 0,
   deliveryCents: 0,
   totalCents: 0,
-  freeDelivery: false,
   upgrade: null,
 };
 const linesSchema = z.array(cartLineSchema).max(MAX_CART_LINES);
@@ -54,11 +50,11 @@ export async function quoteCartAction(lines: unknown): Promise<CartQuoteResult> 
   const parsed = linesSchema.safeParse(lines);
   if (!parsed.success || parsed.data.length === 0) return EMPTY;
   const db = getDb();
-  const [quote, settings, freeDelivery] = await Promise.all([quoteCart(db, parsed.data), getSettings(db), hasFreeDelivery()]);
-  if (quote.lines.length === 0) return { ...EMPTY, removed: quote.removed, freeDelivery };
-  const totals = computeTotals({ subtotalCents: quote.subtotalCents, discountCents: 0, settings, freeDelivery });
+  const [quote, settings] = await Promise.all([quoteCart(db, parsed.data), getSettings(db)]);
+  if (quote.lines.length === 0) return { ...EMPTY, removed: quote.removed };
+  const totals = computeTotals({ subtotalCents: quote.subtotalCents, discountCents: 0, settings });
   const upgrade = await suggestUpgrade(db, quote.lines);
-  return { ...quote, deliveryCents: totals.deliveryCents, totalCents: totals.totalCents, freeDelivery, upgrade };
+  return { ...quote, deliveryCents: totals.deliveryCents, totalCents: totals.totalCents, upgrade };
 }
 
 export type DiscountPreview =
@@ -74,10 +70,10 @@ export async function applyDiscountAction(a: { code: string; lines: unknown }): 
   const limit = await hitLimit(db, `discount:ip:${hashIp(await requestIp())}`, 20, 600);
   if (!limit.allowed) return { ok: false, reason: 'rate_limited' };
 
-  const [quote, settings, freeDelivery] = await Promise.all([quoteCart(db, lines.data), getSettings(db), hasFreeDelivery()]);
+  const [quote, settings] = await Promise.all([quoteCart(db, lines.data), getSettings(db)]);
   const d = await evaluateDiscount(db, { code: code.data, subtotalCents: quote.subtotalCents, phone: null, now: new Date() });
   if (!d.ok) return d;
-  const totals = computeTotals({ subtotalCents: quote.subtotalCents, discountCents: d.amountCents, settings, freeDelivery });
+  const totals = computeTotals({ subtotalCents: quote.subtotalCents, discountCents: d.amountCents, settings });
   return { ok: true, code: d.code, ...totals };
 }
 
@@ -86,17 +82,11 @@ export type PlaceOrderFailure = Extract<PlaceOrderResult, { ok: false }>;
 /** Place the order; on success sets the confirmation cookie and redirects to the thank-you page. */
 export async function placeOrderAction(input: unknown): Promise<PlaceOrderFailure> {
   const db = getDb();
-  const [ip, sessionId, freeDelivery, attribution] = await Promise.all([
-    requestIp(),
-    requestSessionId(),
-    hasFreeDelivery(),
-    requestAttribution(),
-  ]);
+  const [ip, sessionId, attribution] = await Promise.all([requestIp(), requestSessionId(), requestAttribution()]);
   const now = new Date();
   const result = await placeOrder(db, input, {
     ip,
     sessionId,
-    freeDelivery,
     attribution,
     now,
     verifyTurnstile,
@@ -132,33 +122,6 @@ export async function trackOrderAction(a: { number: string; phone: string; turns
   const number = Number(String(a.number ?? '').replace(/[^\d]/g, ''));
   const order = await trackOrder(db, { number, phone: String(a.phone ?? '').slice(0, 40) });
   return order ? { ok: true, order } : { ok: false, error: 'not_found' };
-}
-
-export type FreeDeliveryResult =
-  | { ok: true }
-  | { ok: false; error: 'invalid'; fieldErrors: Record<string, string> }
-  | { ok: false; error: 'captcha' | 'rate_limited' };
-
-/** Save the free-delivery form and give this browser free delivery. */
-export async function claimFreeDeliveryAction(input: {
-  name: string;
-  phone: string;
-  marketingOptIn: boolean;
-  pests: string[];
-  locale: string;
-  turnstileToken: string;
-}): Promise<FreeDeliveryResult> {
-  const db = getDb();
-  const ip = await requestIp();
-  if (!(await verifyTurnstile(String(input?.turnstileToken ?? ''), ip))) return { ok: false, error: 'captcha' };
-  const ipHash = hashIp(ip);
-  const limit = await hitLimit(db, `free-delivery:ip:${ipHash}`, 5, 3600);
-  if (!limit.allowed) return { ok: false, error: 'rate_limited' };
-  const { turnstileToken: _, ...fields } = input ?? {};
-  const saved = await saveDeliverySignup(db, fields, { ipHash, now: new Date() });
-  if (!saved.ok) return { ok: false, error: 'invalid', fieldErrors: saved.fieldErrors };
-  await setFreeDeliveryCookie(saved.id);
-  return { ok: true };
 }
 
 const browserEventSchema = z

@@ -11,8 +11,6 @@ const named = async (page: Page, event: string) => (await calls(page)).filter((c
 test.beforeEach(async ({ context }) => {
   await context.route('https://connect.facebook.net/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
   await context.route('https://www.facebook.com/**', (r) => r.fulfill({ status: 204 }));
-  // The free-delivery popup is covered by its own spec.
-  await context.addInitScript(() => localStorage.setItem('ibada:free-delivery-popup', '1'));
 });
 
 test('the pixel starts with the dataset and counts page views, the product view and add to cart', async ({ page }) => {

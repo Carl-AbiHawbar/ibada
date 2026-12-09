@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { answerPestQuestion } from './helpers';
 
 async function addDefaultBundle(page: Page, locale: 'en' | 'ar' = 'en') {
   await page.goto(`/${locale}`);
@@ -14,6 +15,7 @@ async function fillAddress(page: Page, labels: Record<string, string>, phone = '
   await page.getByLabel(labels.district!).selectOption('metn');
   await page.getByLabel(labels.town!).fill('Jdeideh');
   await page.getByLabel(labels.address!).fill('Main st, Bldg 5, 2nd floor');
+  await answerPestQuestion(page, [labels.pest!]);
 }
 
 const EN = {
@@ -23,6 +25,7 @@ const EN = {
   district: 'District',
   town: 'Town / city',
   address: 'Address details',
+  pest: 'Cockroaches',
 };
 const AR = {
   name: 'الاسم الكامل',
@@ -31,6 +34,7 @@ const AR = {
   district: 'القضاء',
   town: 'البلدة / المدينة',
   address: 'تفاصيل العنوان',
+  pest: 'صراصير',
 };
 
 test.describe.serial('checkout', () => {
@@ -96,6 +100,22 @@ test('discount code', async ({ page }) => {
   await page.getByLabel('Discount code').fill('NOPE');
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByText("This code isn't valid")).toBeVisible();
+});
+
+test('the pest question needs at least one tick', async ({ page }) => {
+  await addDefaultBundle(page);
+  await page.getByLabel(EN.name).fill('E2E Buyer');
+  await page.getByLabel(EN.phone).fill('03 123 456');
+  await page.getByLabel(EN.governorate).selectOption('mount-lebanon');
+  await page.getByLabel(EN.district).selectOption('metn');
+  await page.getByLabel(EN.town).fill('Jdeideh');
+  await page.getByLabel(EN.address).fill('Main st, Bldg 5, 2nd floor');
+  await expect(page.getByRole('group', { name: 'Which pests do you want gone?' })).toBeVisible();
+  // WhatsApp offers are opt-in: never ticked for the customer.
+  await expect(page.getByLabel(/offers on WhatsApp/)).not.toBeChecked();
+  await page.getByRole('button', { name: 'PLACE ORDER' }).click();
+  await expect(page.getByText('Please tick at least one')).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/checkout$/);
 });
 
 test('invalid phone shows a field error', async ({ page }) => {
