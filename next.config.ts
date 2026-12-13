@@ -9,6 +9,8 @@ const supabaseHost = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
+  // Written into the build, so each deployment reads the database afresh (see src/server/next/cache.ts).
+  env: { DATA_CACHE_VERSION: process.env.VERCEL_DEPLOYMENT_ID || Date.now().toString(36) },
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: supabaseHost
