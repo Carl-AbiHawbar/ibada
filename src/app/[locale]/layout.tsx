@@ -12,8 +12,9 @@ import { ShopFooter } from '@/components/shop/footer';
 import { FreeDeliveryBadge } from '@/components/shop/free-delivery/free-delivery-badge';
 import { ShopHeader } from '@/components/shop/header';
 import { MetaPixel, MetaPixelNoscript } from '@/components/shop/meta-pixel';
+import { TikTokPixel } from '@/components/shop/tiktok-pixel';
 import { UtmCapture } from '@/components/shop/utm-capture';
-import { getEnv, metaPixelId } from '@/env';
+import { getEnv, metaPixelId, tiktokPixelId } from '@/env';
 import { dirOf, routing } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { getSettingsCached } from '@/server/next/storefront-data';
@@ -63,6 +64,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     draftMode(),
   ]);
   const pixelId = metaPixelId(getEnv());
+  const tiktokId = tiktokPixelId(getEnv());
 
   return (
     <html lang={locale} dir={dirOf(locale)} className={cn(jakarta.variable, plexArabic.variable, 'antialiased')}>
@@ -74,6 +76,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
             <MetaPixelNoscript pixelId={pixelId} />
           </>
         )}
+        {tiktokId && <TikTokPixel pixelId={tiktokId} />}
         <NextIntlClientProvider>
           <CartProvider>
             <a

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { databaseUrlFrom, metaPixelId, parseEnv, requireAuthSecret } from '@/env';
+import { databaseUrlFrom, metaPixelId, tiktokPixelId, parseEnv, requireAuthSecret } from '@/env';
 
 const base = {
   DATABASE_URL: 'postgres://x',
@@ -99,4 +99,11 @@ test('the Meta Pixel defaults to the IBADA dataset, can be switched off, and onl
   expect(metaPixelId(parseEnv({ ...base, META_PIXEL_ID: '12345' }))).toBe('12345');
   expect(metaPixelId(parseEnv({ ...base, META_PIXEL_ID: 'off' }))).toBeNull();
   expect(() => parseEnv({ ...base, META_PIXEL_ID: "1');alert(1);//" })).toThrow(/META_PIXEL_ID/);
+});
+
+test('the TikTok Pixel defaults to the IBADA pixel, can be switched off, and only takes letters and digits', () => {
+  expect(tiktokPixelId(parseEnv(base))).toBe('DCFB5UJC77U4IHGH8MCG');
+  expect(tiktokPixelId(parseEnv({ ...base, TIKTOK_PIXEL_ID: 'CTESTPIXEL0000000000' }))).toBe('CTESTPIXEL0000000000');
+  expect(tiktokPixelId(parseEnv({ ...base, TIKTOK_PIXEL_ID: 'off' }))).toBeNull();
+  expect(() => parseEnv({ ...base, TIKTOK_PIXEL_ID: "X');alert(1);//" })).toThrow(/TIKTOK_PIXEL_ID/);
 });

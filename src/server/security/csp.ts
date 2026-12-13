@@ -2,6 +2,8 @@ const TURNSTILE = 'https://challenges.cloudflare.com';
 // Meta Pixel: its script, and its beacons (image, sendBeacon, or a form posted through a hidden frame).
 const META_SCRIPT = 'https://connect.facebook.net';
 const META_BEACON = 'https://www.facebook.com';
+// TikTok Pixel: its scripts and its events (fetch, sendBeacon or image) use this one host.
+const TIKTOK = 'https://analytics.tiktok.com';
 
 /**
  * Content-Security-Policy for a response.
@@ -12,10 +14,10 @@ const META_BEACON = 'https://www.facebook.com';
  */
 export function buildCsp(a: { nonce?: string; dev: boolean; supabaseHost?: string | null; upgradeInsecure?: boolean }): string {
   const script = a.nonce
-    ? [`'self'`, `'nonce-${a.nonce}'`, `'strict-dynamic'`, TURNSTILE, META_SCRIPT]
-    : [`'self'`, `'unsafe-inline'`, TURNSTILE, META_SCRIPT];
+    ? [`'self'`, `'nonce-${a.nonce}'`, `'strict-dynamic'`, TURNSTILE, META_SCRIPT, TIKTOK]
+    : [`'self'`, `'unsafe-inline'`, TURNSTILE, META_SCRIPT, TIKTOK];
   if (a.dev) script.push(`'unsafe-eval'`);
-  const images = [`'self'`, 'data:', 'blob:', META_BEACON, ...(a.supabaseHost ? [`https://${a.supabaseHost}`] : [])];
+  const images = [`'self'`, 'data:', 'blob:', META_BEACON, TIKTOK, ...(a.supabaseHost ? [`https://${a.supabaseHost}`] : [])];
 
   const directives = [
     `default-src 'self'`,
@@ -23,7 +25,7 @@ export function buildCsp(a: { nonce?: string; dev: boolean; supabaseHost?: strin
     `style-src 'self' 'unsafe-inline'`,
     `img-src ${images.join(' ')}`,
     `font-src 'self'`,
-    `connect-src 'self' ${TURNSTILE} ${META_BEACON}${a.dev ? ' ws:' : ''}`,
+    `connect-src 'self' ${TURNSTILE} ${META_BEACON} ${TIKTOK}${a.dev ? ' ws:' : ''}`,
     `frame-src ${TURNSTILE} ${META_BEACON}`,
     `worker-src 'self'`,
     `manifest-src 'self'`,

@@ -20,6 +20,7 @@ import { GOVERNORATES } from '@/lib/lebanon';
 import { metaTrack, orderParams } from '@/lib/meta-pixel';
 import { PEST_KEYS, type PestKey } from '@/lib/pests';
 import { formatUsd } from '@/lib/money';
+import { tiktokOrderParams, tiktokTrack } from '@/lib/tiktok-pixel';
 import { track } from '@/lib/track';
 import { cn } from '@/lib/utils';
 import { describe, Field, inputClass } from './field';
@@ -83,6 +84,7 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
         const params = orderParams(q.lines.map((l) => ({ bundleId: l.bundleId, quantity: l.quantity })), q.totalCents);
         const eventId = `checkout-${crypto.randomUUID()}`;
         metaTrack('InitiateCheckout', params, eventId);
+        tiktokTrack('InitiateCheckout', tiktokOrderParams(q.lines, q.totalCents), eventId);
         void trackBrowserEventAction({
           name: 'InitiateCheckout',
           eventId,

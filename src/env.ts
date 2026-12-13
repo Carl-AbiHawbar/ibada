@@ -28,6 +28,11 @@ const envSchema = z
       .string()
       .regex(/^([0-9]{5,20}|off)$/, 'META_PIXEL_ID must be the dataset number or off')
       .default('1173194785171233'),
+    // TikTok Pixel ID: letters and digits only, since it goes into a script address; 'off' turns the pixel off.
+    TIKTOK_PIXEL_ID: z
+      .string()
+      .regex(/^([A-Z0-9]{15,30}|off)$/, 'TIKTOK_PIXEL_ID must be the pixel ID or off')
+      .default('DCFB5UJC77U4IHGH8MCG'),
     // Conversions API access token (secret, from Events Manager); without it no server events are sent.
     META_CAPI_TOKEN: z.string().min(20, 'META_CAPI_TOKEN looks too short').optional(),
     // Events Manager → Test events code, only while testing server events.
@@ -76,6 +81,11 @@ export function databaseUrlFrom(raw: Record<string, string | undefined>): string
 /** The Meta Pixel ID, or null when the pixel is switched off. */
 export function metaPixelId(env: Env): string | null {
   return env.META_PIXEL_ID === 'off' ? null : env.META_PIXEL_ID;
+}
+
+/** The TikTok Pixel ID, or null when the pixel is switched off. */
+export function tiktokPixelId(env: Env): string | null {
+  return env.TIKTOK_PIXEL_ID === 'off' ? null : env.TIKTOK_PIXEL_ID;
 }
 
 /** The auth/signing secret; admin sign-in, checkout rate limits and signed cookies refuse to run without it. */

@@ -5,7 +5,7 @@ const directive = (csp: string, name: string) => csp.split(';').map((d) => d.tri
 
 test('static storefront policy', () => {
   const s = buildCsp({ dev: false, supabaseHost: 'p.supabase.co', upgradeInsecure: true });
-  expect(directive(s, 'script-src')).toBe("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net");
+  expect(directive(s, 'script-src')).toBe("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net https://analytics.tiktok.com");
   expect(s).toContain("frame-ancestors 'none'");
   expect(s).toContain("object-src 'none'");
   expect(s).toContain("base-uri 'self'");
@@ -18,7 +18,7 @@ test('static storefront policy', () => {
 
 test('nonce policy drops unsafe-inline for scripts but keeps inline styles', () => {
   const n = buildCsp({ nonce: 'abc', dev: false });
-  expect(directive(n, 'script-src')).toBe("script-src 'self' 'nonce-abc' 'strict-dynamic' https://challenges.cloudflare.com https://connect.facebook.net");
+  expect(directive(n, 'script-src')).toBe("script-src 'self' 'nonce-abc' 'strict-dynamic' https://challenges.cloudflare.com https://connect.facebook.net https://analytics.tiktok.com");
   expect(directive(n, 'style-src')).toBe("style-src 'self' 'unsafe-inline'");
 });
 
@@ -36,5 +36,14 @@ test('the Meta Pixel may load its script and send its beacons, nothing wider', (
     expect(directive(csp, 'frame-src')).toBe('frame-src https://challenges.cloudflare.com https://www.facebook.com');
     expect(directive(csp, 'form-action')).toBe("form-action 'self' https://www.facebook.com");
     expect(csp).not.toContain('*.facebook');
+  }
+});
+
+test('the TikTok Pixel may load its script and send its events, nothing wider', () => {
+  for (const csp of [buildCsp({ dev: false }), buildCsp({ nonce: 'abc', dev: false })]) {
+    expect(directive(csp, 'script-src')).toContain('https://analytics.tiktok.com');
+    expect(directive(csp, 'connect-src')).toContain('https://analytics.tiktok.com');
+    expect(directive(csp, 'img-src')).toContain('https://analytics.tiktok.com');
+    expect(csp).not.toContain('*.tiktok');
   }
 });

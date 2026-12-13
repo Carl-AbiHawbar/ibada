@@ -5,7 +5,7 @@ export type PolicySlug = (typeof POLICY_SLUGS)[number];
 type Section = { heading: string; paragraphs: string[] };
 export type Policy = { title: string; updated: string; sections: Section[] };
 
-const UPDATED = '2026-12-09';
+const UPDATED = '2026-12-13';
 
 export const POLICIES: Record<PolicySlug, Record<'en' | 'ar', Policy>> = {
   shipping: {
@@ -120,6 +120,7 @@ export const POLICIES: Record<PolicySlug, Record<'en' | 'ar', Policy>> = {
           paragraphs: [
             'We use a small first-party cookie (ibada_sid) that holds a random identifier so we can count visits, carts and checkouts. It contains no personal information.',
             'We use the Meta Pixel to measure how our Facebook and Instagram ads perform. It sets cookies and tells Meta which pages you view and when you add to cart, start checkout or place an order (the packs and the order value). To match your visit to a Meta account, your phone number and name are scrambled (hashed) in your browser before they are sent. When you place an order, our server also sends Meta the order (packs and value) with these scrambled details, and later whether it was confirmed and delivered, so we can see which ads bring real orders. Meta may use this together with your Meta account under its own privacy policy. You can manage this in your Facebook or Instagram ad settings.',
+            'We also use the TikTok Pixel to measure how our TikTok ads perform. It sets cookies and tells TikTok which pages you view and when you add to cart, start checkout or place an order (the packs and the order value), along with technical details such as your IP address and browser. TikTok may use this together with your TikTok account under its own privacy policy. You can manage this in your TikTok ad settings.',
             'To protect the shop from fraud and abuse we keep only a scrambled (hashed) form of IP addresses, never the address itself.',
             'Our checkout uses Cloudflare Turnstile to block automated fake orders.',
           ],
@@ -158,6 +159,7 @@ export const POLICIES: Record<PolicySlug, Record<'en' | 'ar', Policy>> = {
           paragraphs: [
             'نستخدم ملف تعريف ارتباط صغيرًا خاصًا بنا (ibada_sid) يحتوي على معرّف عشوائي لإحصاء الزيارات والسلال والطلبات. لا يحتوي على أي معلومات شخصية.',
             'نستخدم Meta Pixel لقياس أداء إعلاناتنا على فيسبوك وإنستغرام. يضع ملفات تعريف ارتباط ويُعلم Meta بالصفحات التي تزورها وعند إضافة منتج إلى السلة أو بدء الطلب أو إتمامه (الباقات وقيمة الطلب). ولمطابقة زيارتك مع حساب لدى Meta، يُشفَّر رقم هاتفك واسمك في متصفحك قبل إرسالهما. وعند إتمام الطلب، يرسل خادمنا أيضًا إلى Meta تفاصيل الطلب (الباقات والقيمة) مع هذه البيانات المشفّرة، ولاحقًا إن تم تأكيده وتسليمه، لنعرف أي الإعلانات تجلب طلبات فعلية. قد تستخدم Meta هذه المعلومات مع حسابك لديها وفق سياسة الخصوصية الخاصة بها. يمكنك التحكم في ذلك من إعدادات الإعلانات في فيسبوك أو إنستغرام.',
+            'نستخدم أيضًا TikTok Pixel لقياس أداء إعلاناتنا على تيك توك. يضع ملفات تعريف ارتباط ويُعلم تيك توك بالصفحات التي تزورها وعند إضافة منتج إلى السلة أو بدء الطلب أو إتمامه (الباقات وقيمة الطلب)، مع معلومات تقنية مثل عنوان IP ونوع المتصفح. قد تستخدم تيك توك هذه المعلومات مع حسابك لديها وفق سياسة الخصوصية الخاصة بها. يمكنك التحكم في ذلك من إعدادات الإعلانات في تيك توك.',
             'لحماية المتجر من الاحتيال وإساءة الاستخدام، نحتفظ فقط بصيغة مشفّرة (مُجزّأة) من عناوين IP وليس بالعنوان نفسه.',
             'تستخدم صفحة الطلب خدمة Cloudflare Turnstile لمنع الطلبات الوهمية الآلية.',
           ],
