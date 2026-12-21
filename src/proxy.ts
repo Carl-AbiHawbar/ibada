@@ -1,7 +1,9 @@
 import { getSessionCookie } from 'better-auth/cookies';
 import createMiddleware from 'next-intl/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getEnv, metaPixelId, tiktokPixelId } from './env';
 import { routing } from './i18n/routing';
+import { pixelLoaderScript, scriptHash } from './lib/pixel-loader';
 import { buildCsp } from './server/security/csp';
 
 const intl = createMiddleware(routing);
@@ -15,10 +17,21 @@ const supabaseHost = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL
 const upgradeInsecure = (process.env.SITE_URL ?? '').startsWith('https://');
 const dev = process.env.NODE_ENV === 'development';
 
+let loaderHash: string | null | undefined;
+/** Hash of the shop layout's inline pixel loader, so the strict pages allow that script and no other. */
+function pixelLoaderHash(): string | null {
+  if (loaderHash === undefined) {
+    const code = pixelLoaderScript({ metaId: metaPixelId(getEnv()), tiktokId: tiktokPixelId(getEnv()) });
+    loaderHash = code ? scriptHash(code) : null;
+  }
+  return loaderHash;
+}
+
 export default function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const nonce = NONCE_ROUTES.some((re) => re.test(path)) ? btoa(crypto.randomUUID()) : undefined;
-  const csp = buildCsp({ nonce, dev, supabaseHost, upgradeInsecure });
+  const inlineScriptHash = nonce && !path.startsWith('/admin') ? pixelLoaderHash() : null;
+  const csp = buildCsp({ nonce, inlineScriptHash, dev, supabaseHost, upgradeInsecure });
 
   // Next.js reads the nonce from the request's CSP header and applies it to its own scripts.
   if (nonce) {

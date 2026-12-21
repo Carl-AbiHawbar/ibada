@@ -47,3 +47,12 @@ test('the TikTok Pixel may load its script and send its events, nothing wider', 
     expect(csp).not.toContain('*.tiktok');
   }
 });
+
+test('the inline pixel loader is allowed by its hash on nonce pages only', () => {
+  const nonced = buildCsp({ nonce: 'abc', dev: false, inlineScriptHash: 'sha256-xyz' });
+  expect(directive(nonced, 'script-src')).toContain("'nonce-abc' 'sha256-xyz' 'strict-dynamic'");
+  // A hash next to 'unsafe-inline' would switch 'unsafe-inline' off and break the static pages.
+  const fixed = buildCsp({ dev: false, inlineScriptHash: 'sha256-xyz' });
+  expect(directive(fixed, 'script-src')).toContain("'unsafe-inline'");
+  expect(fixed).not.toContain('sha256-');
+});

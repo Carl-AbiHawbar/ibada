@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from 'react';
 import Image from 'next/image';
-import { Banknote, Check, Lock, ShoppingBag, Tag } from 'lucide-react';
+import { Banknote, Check, Lock, ShieldCheck, ShoppingBag, Tag, Truck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   applyDiscountAction,
@@ -44,6 +44,7 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
   const t = useTranslations('checkout');
   const te = useTranslations('errors');
   const tc = useTranslations('common');
+  const tShop = useTranslations();
   const locale = useLocale() as 'en' | 'ar';
   const isClient = useIsClient();
   const { lines, replace } = useCart();
@@ -183,6 +184,10 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
     deliveryCents: quote!.deliveryCents,
     totalCents: quote!.totalCents,
   };
+  const promises = [
+    { Icon: Truck, label: totals.deliveryCents === 0 ? tShop('trust.freeDelivery') : tShop('trust.delivery') },
+    { Icon: ShieldCheck, label: tShop('purchase.guarantee') },
+  ];
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:items-start">
@@ -361,95 +366,105 @@ export function CheckoutForm({ siteKey }: { siteKey: string }) {
         <p className="text-center text-xs text-muted-ink">{t('agree')}</p>
       </div>
 
-      <aside className="order-1 space-y-4 rounded-3xl border border-line bg-ice/60 p-5 sm:p-7 lg:sticky lg:top-24 lg:order-2">
-        <h2 className="text-lg font-extrabold text-navy">{t('summary')}</h2>
-        <ul className="space-y-3">
-          {quote!.lines.map((l) => (
-            <li key={l.bundleId} className="flex items-center gap-3">
-              <span className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-white">
-                {l.imageUrl && <Image src={l.imageUrl} alt="" fill sizes="64px" className="object-contain p-1" />}
-                <span className="absolute -end-1 -top-1 flex size-5 items-center justify-center rounded-full bg-navy text-[11px] font-bold text-white">
-                  {l.quantity}
+      <div className="order-1 space-y-3 lg:sticky lg:top-24 lg:order-2">
+        <aside data-testid="order-summary" className="space-y-4 rounded-3xl border border-line bg-ice/60 p-5 sm:p-7">
+          <h2 className="text-lg font-extrabold text-navy">{t('summary')}</h2>
+          <ul className="space-y-3">
+            {quote!.lines.map((l) => (
+              <li key={l.bundleId} className="flex items-center gap-3">
+                <span className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-white">
+                  {l.imageUrl && <Image src={l.imageUrl} alt="" fill sizes="64px" className="object-contain p-1" />}
+                  <span className="absolute -end-1 -top-1 flex size-5 items-center justify-center rounded-full bg-navy text-[11px] font-bold text-white">
+                    {l.quantity}
+                  </span>
                 </span>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold leading-tight text-navy">{l.bundleName[locale]}</span>
-                <span className="block text-sm text-muted-ink">{l.productName[locale]}</span>
-              </span>
-              <span className="font-bold text-navy">{formatUsd(l.lineTotalCents)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold leading-tight text-navy">{l.bundleName[locale]}</span>
+                  <span className="block text-sm text-muted-ink">{l.productName[locale]}</span>
+                </span>
+                <span className="font-bold text-navy">{formatUsd(l.lineTotalCents)}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="space-y-1.5">
+            <label htmlFor="discount" className="flex items-center gap-1.5 text-sm font-semibold text-navy">
+              <Tag className="size-4" aria-hidden /> {t('discount')}
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="discount"
+                className={cn(inputClass, 'h-11 uppercase')}
+                value={discountInput}
+                onChange={(e) => setDiscountInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyCode();
+                  }
+                }}
+                maxLength={32}
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                onClick={applyCode}
+                disabled={applying || !discountInput.trim()}
+                className="h-11 shrink-0 rounded-xl border-2 border-navy px-4 text-sm font-bold text-navy transition hover:bg-navy hover:text-white disabled:opacity-40"
+              >
+                {t('apply')}
+              </button>
+            </div>
+            {discountError && <p className="text-sm font-medium text-red-600">{discountError}</p>}
+            {discount && <p className="text-sm font-medium text-blue">{t('discountApplied', { code: discount.code })}</p>}
+          </div>
+
+          <dl className="space-y-2 border-t border-line pt-4 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-muted-ink">{t('subtotal')}</dt>
+              <dd className="font-semibold text-navy">{formatUsd(totals.subtotalCents)}</dd>
+            </div>
+            {totals.discountCents > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-muted-ink">{t('discountLine')}</dt>
+                <dd data-testid="summary-discount" className="font-semibold text-blue">
+                  {formatUsd(-totals.discountCents)}
+                </dd>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <dt className="text-muted-ink">{t('delivery_fee')}</dt>
+              <dd>
+                <DeliveryAmount deliveryCents={totals.deliveryCents} testId="summary-delivery" />
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between border-t border-line pt-3">
+              <dt className="text-base font-bold text-navy">{t('total')}</dt>
+              <dd data-testid="summary-total" className="text-2xl font-extrabold text-navy">
+                {formatUsd(totals.totalCents)}
+              </dd>
+            </div>
+          </dl>
+
+          <div data-testid="summary-payment" className="flex items-start gap-3 rounded-2xl border border-blue/30 bg-white p-4">
+            <Banknote className="mt-0.5 size-5 shrink-0 text-blue" aria-hidden />
+            <div>
+              <p className="font-bold text-navy">
+                {t('payment')}: {t('cod')}
+              </p>
+              <p className="text-sm text-muted-ink">{t('codHint')}</p>
+            </div>
+          </div>
+        </aside>
+        <ul data-testid="checkout-promises" className="grid grid-cols-2 gap-3">
+          {promises.map(({ Icon, label }) => (
+            <li key={label} className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-white px-3 py-3 text-sm font-bold leading-tight text-navy">
+              <Icon className="size-5 shrink-0 text-blue" aria-hidden />
+              {label}
             </li>
           ))}
         </ul>
-
-        <div className="space-y-1.5">
-          <label htmlFor="discount" className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-            <Tag className="size-4" aria-hidden /> {t('discount')}
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="discount"
-              className={cn(inputClass, 'h-11 uppercase')}
-              value={discountInput}
-              onChange={(e) => setDiscountInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  applyCode();
-                }
-              }}
-              maxLength={32}
-              autoComplete="off"
-            />
-            <button
-              type="button"
-              onClick={applyCode}
-              disabled={applying || !discountInput.trim()}
-              className="h-11 shrink-0 rounded-xl border-2 border-navy px-4 text-sm font-bold text-navy transition hover:bg-navy hover:text-white disabled:opacity-40"
-            >
-              {t('apply')}
-            </button>
-          </div>
-          {discountError && <p className="text-sm font-medium text-red-600">{discountError}</p>}
-          {discount && <p className="text-sm font-medium text-blue">{t('discountApplied', { code: discount.code })}</p>}
-        </div>
-
-        <dl className="space-y-2 border-t border-line pt-4 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-muted-ink">{t('subtotal')}</dt>
-            <dd className="font-semibold text-navy">{formatUsd(totals.subtotalCents)}</dd>
-          </div>
-          {totals.discountCents > 0 && (
-            <div className="flex justify-between">
-              <dt className="text-muted-ink">{t('discountLine')}</dt>
-              <dd data-testid="summary-discount" className="font-semibold text-blue">
-                {formatUsd(-totals.discountCents)}
-              </dd>
-            </div>
-          )}
-          <div className="flex justify-between">
-            <dt className="text-muted-ink">{t('delivery_fee')}</dt>
-            <dd>
-              <DeliveryAmount deliveryCents={totals.deliveryCents} testId="summary-delivery" />
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between border-t border-line pt-3">
-            <dt className="text-base font-bold text-navy">{t('total')}</dt>
-            <dd data-testid="summary-total" className="text-2xl font-extrabold text-navy">
-              {formatUsd(totals.totalCents)}
-            </dd>
-          </div>
-        </dl>
-
-        <div data-testid="summary-payment" className="flex items-start gap-3 rounded-2xl border border-blue/30 bg-white p-4">
-          <Banknote className="mt-0.5 size-5 shrink-0 text-blue" aria-hidden />
-          <div>
-            <p className="font-bold text-navy">
-              {t('payment')}: {t('cod')}
-            </p>
-            <p className="text-sm text-muted-ink">{t('codHint')}</p>
-          </div>
-        </div>
-      </aside>
+      </div>
     </form>
   );
 }

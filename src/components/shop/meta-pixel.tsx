@@ -2,13 +2,12 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { metaTrack, startMetaPixel } from '@/lib/meta-pixel';
+import { metaPageView } from '@/lib/meta-pixel';
 
-/** Starts the Meta Pixel and counts a PageView on the first load and on every client-side page change. */
-export function MetaPixel({ pixelId }: { pixelId: string }) {
+/** Counts a PageView on every client-side page change; the landing itself is counted by the inline loader. */
+export function MetaPageViews() {
   const pathname = usePathname();
-  useEffect(() => startMetaPixel(pixelId), [pixelId]);
-  useEffect(() => metaTrack('PageView'), [pathname]);
+  useEffect(() => metaPageView(pathname), [pathname]);
   return null;
 }
 

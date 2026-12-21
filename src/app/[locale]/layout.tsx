@@ -11,11 +11,11 @@ import { CartProvider } from '@/components/shop/cart/cart-provider';
 import { ShopFooter } from '@/components/shop/footer';
 import { FreeDeliveryBadge } from '@/components/shop/free-delivery/free-delivery-badge';
 import { ShopHeader } from '@/components/shop/header';
-import { MetaPixel, MetaPixelNoscript } from '@/components/shop/meta-pixel';
-import { TikTokPixel } from '@/components/shop/tiktok-pixel';
+import { MetaPageViews, MetaPixelNoscript } from '@/components/shop/meta-pixel';
 import { UtmCapture } from '@/components/shop/utm-capture';
 import { getEnv, metaPixelId, tiktokPixelId } from '@/env';
 import { dirOf, routing } from '@/i18n/routing';
+import { pixelLoaderScript } from '@/lib/pixel-loader';
 import { cn } from '@/lib/utils';
 import { getSettingsCached } from '@/server/next/storefront-data';
 import '../globals.css';
@@ -64,19 +64,20 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     draftMode(),
   ]);
   const pixelId = metaPixelId(getEnv());
-  const tiktokId = tiktokPixelId(getEnv());
+  const loader = pixelLoaderScript({ metaId: pixelId, tiktokId: tiktokPixelId(getEnv()) });
 
   return (
     <html lang={locale} dir={dirOf(locale)} className={cn(jakarta.variable, plexArabic.variable, 'antialiased')}>
       <body className={cn('flex min-h-dvh flex-col bg-white text-ink', locale === 'ar' && 'font-arabic')}>
+        {/* First in the page and inline, so ad clicks are counted before any of our JavaScript has loaded. */}
+        {loader && <script dangerouslySetInnerHTML={{ __html: loader }} />}
         <UtmCapture />
         {pixelId && (
           <>
-            <MetaPixel pixelId={pixelId} />
+            <MetaPageViews />
             <MetaPixelNoscript pixelId={pixelId} />
           </>
         )}
-        {tiktokId && <TikTokPixel pixelId={tiktokId} />}
         <NextIntlClientProvider>
           <CartProvider>
             <a

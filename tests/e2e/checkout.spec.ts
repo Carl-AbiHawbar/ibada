@@ -126,6 +126,22 @@ test('invalid phone shows a field error', async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/checkout$/);
 });
 
+for (const [locale, delivery, guarantee] of [
+  ['en', 'Free delivery in Lebanon', '30-day money back guarantee'],
+  ['ar', 'توصيل مجاني في لبنان', 'ضمان استرداد المال لمدة 30 يومًا'],
+] as const) {
+  test(`free delivery and the guarantee sit right under the order summary (${locale})`, async ({ page }) => {
+    await addDefaultBundle(page, locale);
+    const promises = page.getByTestId('checkout-promises');
+    await expect(promises.getByRole('listitem')).toHaveText([delivery, guarantee]);
+    const summary = (await page.getByTestId('order-summary').boundingBox())!;
+    const box = (await promises.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(summary.y + summary.height);
+    expect(box.y - (summary.y + summary.height)).toBeLessThan(40);
+    expect(Math.abs(box.x - summary.x)).toBeLessThan(2);
+  });
+}
+
 test('empty cart checkout points back to the shop', async ({ page }) => {
   await page.goto('/en/checkout');
   await expect(page.getByText('Your cart is empty')).toBeVisible();

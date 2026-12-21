@@ -1,55 +1,22 @@
-// Meta Pixel in the browser: Meta's own loader (the base code's stub and fbevents.js), started by our bundle
-// so the strict CSP needs no inline script, plus the event data the ad agency's brief asks for.
+// Meta Pixel events in the browser, with the data the ad agency's brief asks for.
+// The pixel itself is started by the inline script in the page's HTML (see pixel-loader.ts).
 
-type FbqArgs = [string, ...unknown[]];
-type Fbq = ((...args: FbqArgs) => void) & { queue?: unknown[]; callMethod?: (...args: unknown[]) => void };
-type PixelWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
+type PixelWindow = Window & { fbq?: (...args: unknown[]) => void };
 
-const SCRIPT_URL = 'https://connect.facebook.net/en_US/fbevents.js';
-const MAX_PENDING = 50;
+let countedPath: string | null = null;
 
-let started = false;
-// Events fired before the pixel starts (child effects run before the layout's) wait here, in order.
-const pending: FbqArgs[] = [];
-
-/** Meta's base code, minus the inline script: defines the fbq queue and loads fbevents.js once. */
-function loadFbq(w: PixelWindow): Fbq {
-  if (w.fbq) return w.fbq;
-  const n = function (...args: unknown[]) {
-    if (n.callMethod) n.callMethod(...args);
-    else n.queue.push(args);
-  } as Fbq & { queue: unknown[]; push: unknown; loaded: boolean; version: string };
-  if (!w._fbq) w._fbq = n;
-  n.push = n;
-  n.loaded = true;
-  n.version = '2.0';
-  n.queue = [];
-  w.fbq = n;
-  const script = w.document.createElement('script');
-  script.async = true;
-  script.src = SCRIPT_URL;
-  w.document.head.appendChild(script);
-  return n;
-}
-
-/** Start the pixel with IBADA's dataset ID and send what was fired before it started. */
-export function startMetaPixel(pixelId: string): void {
-  if (started || typeof window === 'undefined') return;
-  started = true;
-  const fbq = loadFbq(window as PixelWindow);
-  fbq('init', pixelId);
-  for (const args of pending.splice(0)) fbq(...args);
+/** Count client-side page changes; the page the visitor landed on was already counted by the inline script. */
+export function metaPageView(pathname: string): void {
+  const landing = countedPath === null;
+  if (countedPath === pathname) return;
+  countedPath = pathname;
+  if (!landing) metaTrack('PageView');
 }
 
 /** Fire a standard event; `eventId` lets Meta match it with the same event sent by the server. */
 export function metaTrack(event: string, data?: Record<string, unknown>, eventId?: string): void {
   if (typeof window === 'undefined') return;
-  const args: FbqArgs = ['track', event, ...(data ? [data] : eventId ? [{}] : []), ...(eventId ? [{ eventID: eventId }] : [])];
-  if (!started) {
-    if (pending.length < MAX_PENDING) pending.push(args);
-    return;
-  }
-  (window as PixelWindow).fbq?.(...args);
+  (window as PixelWindow).fbq?.('track', event, ...(data ? [data] : eventId ? [{}] : []), ...(eventId ? [{ eventID: eventId }] : []));
 }
 
 const usd = (cents: number) => Math.round(cents) / 100;

@@ -7,14 +7,21 @@ const TIKTOK = 'https://analytics.tiktok.com';
 
 /**
  * Content-Security-Policy for a response.
- * - With a nonce (dynamic pages: admin, checkout, tracking): only nonce'd scripts run.
+ * - With a nonce (dynamic pages: admin, checkout, tracking): only nonce'd scripts run, plus the one inline
+ *   script whose hash is given (the pixel loader, which the shared layout renders without knowing the nonce).
  * - Without (pre-rendered storefront pages): inline scripts allowed because nonces
  *   would force dynamic rendering; these pages never render user-supplied HTML.
  * Inline styles are allowed everywhere (charts, toasts, progress bars use style attributes).
  */
-export function buildCsp(a: { nonce?: string; dev: boolean; supabaseHost?: string | null; upgradeInsecure?: boolean }): string {
+export function buildCsp(a: {
+  nonce?: string;
+  inlineScriptHash?: string | null;
+  dev: boolean;
+  supabaseHost?: string | null;
+  upgradeInsecure?: boolean;
+}): string {
   const script = a.nonce
-    ? [`'self'`, `'nonce-${a.nonce}'`, `'strict-dynamic'`, TURNSTILE, META_SCRIPT, TIKTOK]
+    ? [`'self'`, `'nonce-${a.nonce}'`, ...(a.inlineScriptHash ? [`'${a.inlineScriptHash}'`] : []), `'strict-dynamic'`, TURNSTILE, META_SCRIPT, TIKTOK]
     : [`'self'`, `'unsafe-inline'`, TURNSTILE, META_SCRIPT, TIKTOK];
   if (a.dev) script.push(`'unsafe-eval'`);
   const images = [`'self'`, 'data:', 'blob:', META_BEACON, TIKTOK, ...(a.supabaseHost ? [`https://${a.supabaseHost}`] : [])];
