@@ -90,3 +90,12 @@ test('storage failures (private mode) do not break the cart', () => {
   s.add(U1, 1);
   expect(s.getLines()).toEqual([{ bundleId: U1, quantity: 1 }]);
 });
+
+test('parseCart accepts only real pack IDs and whole quantities', () => {
+  const kept = (bundleId: unknown, quantity: unknown) => parseCart(JSON.stringify([{ bundleId, quantity }])).length === 1;
+  expect(kept(U1, 1)).toBe(true);
+  expect(kept(U1.replace(/1/g, 'a').replace('-4aaa-8aaa-', '-4AAA-8AAA-'), 1)).toBe(true);
+  for (const id of [`${U1}0`, ` ${U1}`, `${U1}\n`, U1.slice(1), U1.replaceAll('-', ''), null, 5, {}]) expect(kept(id, 1)).toBe(false);
+  for (const quantity of [0, 1.5, '2', null, true]) expect(kept(U1, quantity)).toBe(false);
+  expect(parseCart(JSON.stringify([null, 'x', 7, [], { quantity: 1 }]))).toEqual([]);
+});

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import type { L10n } from '@/lib/cart-schema';
+import type { L10n } from '@/lib/cart-types';
 import { normalizeLebanesePhone } from '@/lib/phone';
 import type { Db } from './db/client';
 import { settings, type SocialLinks } from './db/schema';

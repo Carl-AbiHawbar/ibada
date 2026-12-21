@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
     '/admin/**': ['./node_modules/sharp/**/*', './node_modules/@img/**/*'],
   },
   experimental: {
+    // Styles arrive inside the page's HTML: first-time visitors (ad clicks) on weak data see the page about twice
+    // as fast, because nothing else has to download before it can show.
+    inlineCss: true,
     // Room for one 5 MB photo per upload request.
     serverActions: { bodySizeLimit: '6mb' },
   },

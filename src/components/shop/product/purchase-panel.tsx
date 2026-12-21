@@ -2,7 +2,7 @@
 
 import { Minus, Plus, ShieldCheck, Truck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { MAX_LINE_QUANTITY } from '@/lib/cart-schema';
+import { MAX_LINE_QUANTITY } from '@/lib/cart-types';
 import { cn } from '@/lib/utils';
 import { useSelectedBundle } from './selection-context';
 

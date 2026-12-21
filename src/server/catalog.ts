@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { MAX_LINE_QUANTITY, type CartLine, type L10n } from '@/lib/cart-schema';
+import { MAX_LINE_QUANTITY, type CartLine, type L10n } from '@/lib/cart-types';
 import { perUnitCents, savePercent } from '@/lib/money';
 import type { Db } from './db/client';
 import { bundles, productImages, products } from './db/schema';

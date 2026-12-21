@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocale } from 'next-intl';
 import { trackBrowserEventAction } from '@/app/[locale]/(shop)/actions';
-import { MAX_LINE_QUANTITY } from '@/lib/cart-schema';
+import { MAX_LINE_QUANTITY } from '@/lib/cart-types';
 import { addToCartParams, metaTrack, viewContentParams } from '@/lib/meta-pixel';
 import { tiktokPackParams, tiktokTrack } from '@/lib/tiktok-pixel';
 import { track } from '@/lib/track';

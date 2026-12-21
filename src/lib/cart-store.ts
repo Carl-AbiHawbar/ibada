@@ -1,8 +1,13 @@
-import { z } from 'zod';
-import { MAX_CART_LINES, MAX_LINE_QUANTITY, type CartLine } from './cart-schema';
+import { MAX_CART_LINES, MAX_LINE_QUANTITY, type CartLine } from './cart-types';
 
 // Saved carts may hold quantities above the cap (clamped below), but never junk.
-const savedLine = z.object({ bundleId: z.uuid(), quantity: z.int().min(1) });
+// Checked by hand: this runs in every visitor's browser, and the server validates carts again with cart-schema.ts.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const isSavedLine = (item: unknown): item is CartLine => {
+  if (typeof item !== 'object' || item === null) return false;
+  const { bundleId, quantity } = item as Partial<Record<keyof CartLine, unknown>>;
+  return typeof bundleId === 'string' && UUID.test(bundleId) && Number.isSafeInteger(quantity) && (quantity as number) >= 1;
+};
 
 export const CART_STORAGE_KEY = 'ibada_cart_v1';
 
@@ -22,8 +27,7 @@ export function parseCart(raw: string | null): CartLine[] {
   if (!Array.isArray(data)) return [];
   const merged = new Map<string, number>();
   for (const item of data) {
-    const r = savedLine.safeParse(item);
-    if (r.success) merged.set(r.data.bundleId, (merged.get(r.data.bundleId) ?? 0) + r.data.quantity);
+    if (isSavedLine(item)) merged.set(item.bundleId, (merged.get(item.bundleId) ?? 0) + item.quantity);
   }
   return [...merged]
     .slice(0, MAX_CART_LINES)

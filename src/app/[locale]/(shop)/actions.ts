@@ -3,7 +3,8 @@
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
-import { MAX_CART_LINES, cartLineSchema } from '@/lib/cart-schema';
+import { cartLineSchema } from '@/lib/cart-schema';
+import { MAX_CART_LINES } from '@/lib/cart-types';
 import { quoteCart, suggestUpgrade, type CartQuote, type UpgradeSuggestion } from '@/server/catalog';
 import { hashIp } from '@/server/crypto';
 import { getDb } from '@/server/db/client';

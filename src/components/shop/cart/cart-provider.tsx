@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { CartLine } from '@/lib/cart-schema';
+import type { CartLine } from '@/lib/cart-types';
 import { createCartStore, type CartStore } from '@/lib/cart-store';
 import { track } from '@/lib/track';
 

@@ -1,5 +1,5 @@
 import { and, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
-import type { L10n } from '@/lib/cart-schema';
+import type { L10n } from '@/lib/cart-types';
 import { districtName, type DistrictId } from '@/lib/lebanon';
 import { recordEvent } from '../analytics';
 import { quoteCart } from '../catalog';

@@ -38,3 +38,23 @@ for (const path of ['/en', '/ar', '/en/products/ibada-one', '/en/checkout']) {
       ]);
   });
 }
+
+test('the page is fully styled from its HTML alone, before any other file arrives', async ({ page }) => {
+  await page.route(/\/_next\/static\//, (r) => r.abort());
+  await page.goto('/en');
+  const button = page.getByRole('button', { name: 'ADD TO CART' }).first();
+  await expect(button).toBeVisible();
+  const look = await button.evaluate((el) => ({ background: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color }));
+  expect(look).toEqual({ background: 'rgb(1, 39, 85)', color: 'rgb(255, 255, 255)' });
+});
+
+test('visitors do not download the form-validation library', async ({ page }) => {
+  const scripts: Promise<string>[] = [];
+  page.on('response', (r) => {
+    if (/\/_next\/static\/.*\.js/.test(r.url())) scripts.push(r.text().catch(() => ''));
+  });
+  await page.goto('/en', { waitUntil: 'networkidle' });
+  const code = await Promise.all(scripts);
+  expect(code.length).toBeGreaterThan(5);
+  expect(code.filter((c) => c.includes('ZodError') || c.includes('invalid_union'))).toHaveLength(0);
+});

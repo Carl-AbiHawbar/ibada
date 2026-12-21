@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import type { L10n } from '@/lib/cart-schema';
+import type { L10n } from '@/lib/cart-types';
 import { canTransition, type OrderStatus } from '@/lib/order-status';
 import { normalizeLebanesePhone } from '@/lib/phone';
 import type { Db } from '../db/client';
